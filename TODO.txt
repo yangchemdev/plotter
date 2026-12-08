@@ -6,3 +6,13 @@
 	- feed a list of files dirs, feed another list of descriptors, plot each file one-by-one and rename with given suffix)
 3. Edit mode:
 	- read a figure, edit without changing data. (how to get data? Do I invent a data-rich format?)
+
+	Plan:
+	- Already there: every SVG/PNG embeds the job, resolved format and source paths
+	  (plotter.provenance.extract). Re-running works while the source files are unchanged.
+	- Add output.bundle: true -> save <name>.npz next to the figure with every trace
+	  as plotted (after processing): x, y, xerr, yerr, label, style, plus the job text.
+	  numpy .npz, no new dependency (~60 lines).
+	- Edit = a small job that names the bundle instead of data files
+	  (e.g. bundle: output/fig.npz) and repeats only the format sections to change
+	  (figure, ticks, axes, palette...). Data is never re-read or re-processed.
