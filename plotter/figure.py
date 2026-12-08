@@ -14,7 +14,7 @@ def load_template(name):
     ypath = TEMPLATES_DIR / f"{name}.yaml"
     settings = {}
     if ypath.exists():
-        with open(ypath) as f:
+        with open(ypath, encoding="utf-8") as f:
             settings = yaml.safe_load(f) or {}
     return style, settings
 

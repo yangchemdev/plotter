@@ -32,7 +32,7 @@ def load_config(name_or_path):
     p = Path(name_or_path)
     if not p.suffix:
         p = READERS_DIR / f"{name_or_path}.yaml"
-    with open(p) as f:
+    with open(p, encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
 
 
