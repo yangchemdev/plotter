@@ -1,0 +1,10 @@
+kind: continuous
+mode: rgb
+# Diverging map for transient absorption: white = zero signal (keep the color
+# scale symmetric about 0).  The dark ends (0-0.15, 0.85-1) hold overflow.
+stops:
+  - [0, "#0014A0"]      # navy (negative overflow), OKLab L 0.33
+  - [0.15, "#0000FF"]   # blue
+  - [0.5, "#FFFFFF"]    # white
+  - [0.85, "#FF0000"]   # red
+  - [1, "#8B0000"]      # brick red (positive overflow), OKLab L 0.40

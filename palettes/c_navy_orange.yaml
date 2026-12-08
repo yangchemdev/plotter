@@ -1,0 +1,6 @@
+kind: continuous
+mode: oklab
+stops:
+  - [0, "#000099"]      # navy
+  - [0.45, "#9B3FC4"]   # purple
+  - [1, "#FF8000"]      # orange

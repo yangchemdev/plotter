@@ -1,0 +1,27 @@
+plot: xy
+template: default
+reader: csv_xy                 # default reader for all entries
+labels: [Time, ΔT/T]           # axes first, values last; an entry can override
+units: [ps, ""]
+
+data:
+  # one entry per file: column 1 = data, column 2 = fit
+  - file: examples/xy/05-MMBA-ex2-3_3um-v1_260216_heating.csv
+    read: {columns: {x: 0, y: [1, 2]}}
+    label: [3 µm, null]                 # null = no legend entry (fit)
+    style: [{ls: none, marker: o, mfc: none, color: C0}, {color: C0}]
+    process: [{normalize: {mode: min, ref: 1}}]   # scale data and fit by the fit's min
+  - file: examples/xy/08-MMBA-ex2-3_5um-v1_260205_heating.csv
+    read: {columns: {x: 0, y: [1, 2]}}
+    label: [5 µm, null]
+    style: [{ls: none, marker: s, mfc: none, color: C1}, {color: C1}]
+    process: [{normalize: {mode: min, ref: 1}}]
+
+axes:
+  xscale: log
+  ylabel: Norm. ΔT/T
+  legend: {loc: upper right}
+
+output:                       # only what differs from the template
+  name: example_xy
+  sidecar: true

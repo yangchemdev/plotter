@@ -1,0 +1,23 @@
+# Publication default: single-column figure, 7 pt sans-serif text.
+font.family         : sans-serif
+font.sans-serif     : Arial, Helvetica, DejaVu Sans
+font.size           : 7
+axes.labelsize      : 7
+axes.titlesize      : 7
+legend.fontsize     : 6
+xtick.labelsize     : 7
+ytick.labelsize     : 7
+mathtext.default    : regular
+
+lines.linewidth     : 1.0
+lines.markersize    : 3
+errorbar.capsize    : 0
+
+# ticks: see the `ticks` section in default.yaml
+
+legend.frameon      : False
+savefig.bbox        : tight
+savefig.pad_inches  : 0.02
+savefig.transparent : False
+# keep SVG text as text (editable in Illustrator/Inkscape)
+svg.fonttype        : none
