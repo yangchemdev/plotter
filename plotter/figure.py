@@ -12,10 +12,12 @@ from matplotlib.ticker import AutoMinorLocator, NullLocator
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 MM = 1 / 25.4
-FORMAT_SECTIONS = ("figure", "ticks", "axes", "output", "rc")
+FORMAT_SECTIONS = ("figure", "spines", "ticks", "axes", "output", "rc")
 
 DEFAULTS = {
     "figure": {"width_mm": 85, "height_mm": 65, "axes_mm": None, "axes_offset_mm": None},
+    "spines": {"sides": ["left", "bottom", "right", "top"], "width": 0.6,
+               "offset_pt": 0, "color": "black"},
     "ticks": {"direction": "out", "sides": ["left", "bottom"],
               "label_sides": ["left", "bottom"], "minor": 1,
               "major_length": 3, "major_width": 0.6,
@@ -78,6 +80,22 @@ def make_fig(fig_settings):
         ax = fig.add_subplot()
         fig._fixed_size = False
     return fig, ax
+
+
+def apply_spines(ax, sp):
+    """Apply the `spines` section (the axis lines themselves).
+
+    sides:     which of left/bottom/right/top are drawn
+    width:     line width in pt (tick widths are set separately in `ticks`)
+    offset_pt: move the drawn spines outward by this many points (0 = touching)
+    color:     spine color
+    """
+    for name, spine in ax.spines.items():
+        spine.set_visible(name in sp["sides"])
+        spine.set_linewidth(sp["width"])
+        spine.set_color(sp["color"])
+        if sp["offset_pt"]:
+            spine.set_position(("outward", sp["offset_pt"]))
 
 
 def apply_ticks(ax, t):

@@ -9,7 +9,6 @@ xtick.labelsize     : 7
 ytick.labelsize     : 7
 mathtext.default    : regular
 
-axes.linewidth      : 0.6
 lines.linewidth     : 1.0
 lines.markersize    : 3
 errorbar.capsize    : 0

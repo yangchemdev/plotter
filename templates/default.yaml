@@ -9,6 +9,12 @@ figure:
   axes_mm: null            # e.g. [60, 45]: fixed axes box, centered in the figure
   axes_offset_mm: null     # e.g. [15, 11]: left/bottom margin instead of centering
 
+spines:                    # the axis lines
+  sides: [left, bottom, right, top]   # drawn sides; [left, bottom] for an open frame
+  width: 0.6               # pt
+  offset_pt: 0             # move spines outward (pt), e.g. 3 for a detached look
+  color: black
+
 ticks:
   direction: out           # in | out | inout
   sides: [left, bottom]    # sides with ticks (add right, top for a boxed look)

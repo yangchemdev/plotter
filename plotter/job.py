@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import yaml
 
 from . import provenance
-from .figure import apply_ticks, make_fig, resolve_format, style_context
+from .figure import apply_spines, apply_ticks, make_fig, resolve_format, style_context
 from .plotters import PLOTTERS
 from .processing import apply_steps_group
 from .reader import read
@@ -53,6 +53,7 @@ def build_figure(job, fmt):
     for k in AXES_SETTERS:
         if axes.get(k) is not None:
             getattr(ax, f"set_{k}")(axes[k])
+    apply_spines(ax, fmt["spines"])
     apply_ticks(ax, fmt["ticks"])               # after scales, which reset locators
     leg = axes.get("legend", True)
     if leg and any(d.name for d in data):
