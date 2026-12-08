@@ -48,6 +48,7 @@ def load_data(job):
 def build_figure(job):
     """Return (fig, ax). Must be called inside template_context(job)."""
     _, settings = load_template(job.get("template", "default"))
+    settings = {**settings, **job.get("figure", {})}    # job can override template sizes
     data, styles = load_data(job)
     fig, ax = make_fig(settings)
     PLOTTERS[job["plot"]](ax, data, styles=styles, **job.get("plot_kw", {}))
@@ -76,7 +77,8 @@ def save_figure(fig, job, job_path=None):
     paths = []
     for fmt in out.get("formats", ["svg", "png"]):
         p = folder / f"{name}.{fmt}"
-        fig.savefig(p, dpi=out.get("dpi", 600), metadata={"Description": record})
+        kw = {"bbox_inches": fig.bbox_inches} if getattr(fig, "_fixed_size", False) else {}
+        fig.savefig(p, dpi=out.get("dpi", 600), metadata={"Description": record}, **kw)
         paths.append(p)
     if out.get("sidecar", False):
         p = folder / f"{name}.yaml"

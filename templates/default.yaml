@@ -1,3 +1,5 @@
 # Settings rcParams can't hold.
 width_mm: 85     # single column (~3.35 in)
 height_mm: 65
+# axes_mm: [60, 45]        # optional fixed axes box, centered in the figure
+# axes_offset_mm: [14, 10]  # optional left/bottom margin instead of centering
