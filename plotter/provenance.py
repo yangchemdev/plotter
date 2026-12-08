@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 
-def make_record(job, job_path=None):
+def make_record(job, job_path=None, fmt=None):
     from .reader import expand_paths
     sources = []
     for e in job.get("data", []):
@@ -21,7 +21,8 @@ def make_record(job, job_path=None):
     rec = {"created": datetime.datetime.now().isoformat(timespec="seconds"),
            "job_file": str(Path(job_path).resolve()) if job_path else None,
            "sources": sources,
-           "job": job}
+           "job": job,
+           "format": fmt}        # resolved default -> template -> job settings
     return yaml.safe_dump(rec, sort_keys=False, allow_unicode=True)
 
 

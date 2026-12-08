@@ -22,9 +22,6 @@ axes:
   ylabel: Norm. ΔT/T
   legend: {loc: upper right}
 
-output:
-  dir: output
+output:                       # only what differs from the template
   name: example_xy
-  formats: [svg, png]
-  dpi: 600
-  sidecar: true                # also write output/example_xy.yaml
+  sidecar: true

@@ -14,18 +14,7 @@ lines.linewidth     : 1.0
 lines.markersize    : 3
 errorbar.capsize    : 0
 
-xtick.direction     : in
-ytick.direction     : in
-xtick.top           : True
-ytick.right         : True
-xtick.major.width   : 0.6
-ytick.major.width   : 0.6
-xtick.minor.width   : 0.4
-ytick.minor.width   : 0.4
-xtick.major.size    : 3
-ytick.major.size    : 3
-xtick.minor.size    : 1.5
-ytick.minor.size    : 1.5
+# ticks: see the `ticks` section in default.yaml
 
 legend.frameon      : False
 savefig.bbox        : tight

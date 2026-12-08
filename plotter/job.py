@@ -5,12 +5,11 @@ working directory.  Run from the repo root.
 """
 from pathlib import Path
 
-import matplotlib
 import matplotlib.pyplot as plt
 import yaml
 
 from . import provenance
-from .figure import load_template, make_fig
+from .figure import apply_ticks, make_fig, resolve_format, style_context
 from .plotters import PLOTTERS
 from .processing import apply_steps_group
 from .reader import read
@@ -45,42 +44,36 @@ def load_data(job):
     return out, styles
 
 
-def build_figure(job):
-    """Return (fig, ax). Must be called inside template_context(job)."""
-    _, settings = load_template(job.get("template", "default"))
-    settings = {**settings, **job.get("figure", {})}    # job can override template sizes
+def build_figure(job, fmt):
+    """Return (fig, ax). Call inside style_context(job, fmt); fmt = resolve_format(job)."""
     data, styles = load_data(job)
-    fig, ax = make_fig(settings)
+    fig, ax = make_fig(fmt["figure"])
     PLOTTERS[job["plot"]](ax, data, styles=styles, **job.get("plot_kw", {}))
-    axes = job.get("axes", {})
+    axes = fmt["axes"]
     for k in AXES_SETTERS:
-        if k in axes:
+        if axes.get(k) is not None:
             getattr(ax, f"set_{k}")(axes[k])
+    apply_ticks(ax, fmt["ticks"])               # after scales, which reset locators
     leg = axes.get("legend", True)
     if leg and any(d.name for d in data):
         ax.legend(**(leg if isinstance(leg, dict) else {}))
     return fig, ax
 
 
-def template_context(job):
-    style, _ = load_template(job.get("template", "default"))
-    return plt.style.context(str(style))
-
-
-def save_figure(fig, job, job_path=None):
+def save_figure(fig, job, fmt, job_path=None):
     """Save SVG/PNG with embedded provenance; optional sidecar YAML. Returns paths."""
-    out = job.get("output", {})
-    folder = Path(out.get("dir", "output"))
+    out = fmt["output"]
+    folder = Path(out["dir"])
     folder.mkdir(parents=True, exist_ok=True)
     name = out.get("name") or (Path(job_path).stem if job_path else "figure")
-    record = provenance.make_record(job, job_path)
+    record = provenance.make_record(job, job_path, fmt)
     paths = []
-    for fmt in out.get("formats", ["svg", "png"]):
-        p = folder / f"{name}.{fmt}"
+    for ext in out["formats"]:
+        p = folder / f"{name}.{ext}"
         kw = {"bbox_inches": fig.bbox_inches} if getattr(fig, "_fixed_size", False) else {}
-        fig.savefig(p, dpi=out.get("dpi", 600), metadata={"Description": record}, **kw)
+        fig.savefig(p, dpi=out["dpi"], metadata={"Description": record}, **kw)
         paths.append(p)
-    if out.get("sidecar", False):
+    if out["sidecar"]:
         p = folder / f"{name}.yaml"
         p.write_text(record, encoding="utf-8")
         paths.append(p)
@@ -89,8 +82,9 @@ def save_figure(fig, job, job_path=None):
 
 def run(job_path):
     job = load_job(job_path)
-    with template_context(job):
-        fig, _ = build_figure(job)
-        paths = save_figure(fig, job, job_path)
+    fmt = resolve_format(job)
+    with style_context(job, fmt):
+        fig, _ = build_figure(job, fmt)
+        paths = save_figure(fig, job, fmt, job_path)
     plt.close(fig)
     return paths
