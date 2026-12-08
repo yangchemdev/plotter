@@ -27,6 +27,8 @@ def load_data(job):
     out, styles = [], []
     for e in job["data"]:
         d = read(e["file"], e.get("reader", job.get("reader")), **e.get("read", {}))
+        meta = {k: e.get(k, job.get(k)) for k in ("labels", "units")}
+        d = d.copy(**{k: v for k, v in meta.items() if v is not None})
         d = apply_steps(d, e.get("process"))
         if "label" in e:
             d = d.copy(name=e["label"])

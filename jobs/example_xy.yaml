@@ -1,6 +1,8 @@
 plot: xy
 template: default
 reader: csv_xy                 # default reader for all entries
+labels: [Time, ΔT/T]           # axes first, values last; an entry can override
+units: [ps, ""]
 
 data:
   - file: examples/xy/05-MMBA-ex2-3_3um-v1_260216_heating.csv

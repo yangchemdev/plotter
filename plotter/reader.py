@@ -1,5 +1,8 @@
 """Generic text-table reader driven by YAML configs in readers/.
 
+A reader config describes file structure only. Labels, units and other
+physical meaning belong in the job file.
+
 Config keys (all optional except `type` and `columns`):
     type:        Data_1D | Data_flat_nD | Data_2D | Data_nD
                  (Data_2D / Data_nD are read as a flat table and gridded)
@@ -9,8 +12,6 @@ Config keys (all optional except `type` and `columns`):
     columns:     0-based column indices
                    Data_1D:      {x, y, xerr, yerr}
                    flat/gridded: {coords: [i, j, ...], values, errors, coords_err: [...]}
-    labels:      [x_label, y_label]           (axes first, values last)
-    units:       [x_unit, y_unit]
     parse:       "module:function" or "path/to/file.py:function" -- custom
                  parser called as function(path, config) -> Data; overrides all above.
 """
@@ -60,7 +61,7 @@ def read(path, config, **overrides):
     cols = cfg["columns"]
     col = lambda k: None if cols.get(k) is None else table[:, cols[k]]
     meta = {"source": str(path)}
-    common = dict(labels=cfg.get("labels"), units=cfg.get("units"), meta=meta)
+    common = dict(meta=meta)
 
     kind = cfg.get("type", "Data_1D")
     if kind == "Data_1D":

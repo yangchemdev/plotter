@@ -1,9 +1,8 @@
+# File structure only (no labels/units -- those go in the job).
 # Comma-separated x-y table with a '#' header line, e.g. examples/xy/*.csv
 type: Data_1D
 delimiter: ","
 comments: "#"
 skip_header: 0
 columns: {x: 0, y: 1}      # add xerr / yerr column indices if present
-labels: [Time, ΔT/T]
-units: [ps, ""]
 # parse: "readers/my_format.py:parse"   # optional custom parser
