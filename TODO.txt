@@ -1,0 +1,8 @@
+1. New plotter types:
+	- contour
+	- TA (special contour, force 0 at middle)
+	- two-column (how to implement??)
+2. Batch plot
+	- feed a list of files dirs, feed another list of descriptors, plot each file one-by-one and rename with given suffix)
+3. Edit mode:
+	- read a figure, edit without changing data. (how to get data? Do I invent a data-rich format?)
