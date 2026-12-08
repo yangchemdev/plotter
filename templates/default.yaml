@@ -27,6 +27,7 @@ ticks:
 
 axes:
   legend: true             # true | false | dict of ax.legend kwargs
+  palette: null            # palettes/<name>.yaml for trace colors (explicit style colors win)
   color_axes: true         # dual_y: color each y axis like its traces
   # xscale, yscale, xlim, ylim, xlabel, ylabel can also be set here
 

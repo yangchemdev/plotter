@@ -1,0 +1,6 @@
+kind: continuous
+mode: oklab              # rgb | hsv_short | hsv_long | oklab
+stops:                   # [position 0-1, color]; must include 0 and 1
+  - [0, "#2c105c"]
+  - [0.5, "#d1495b"]
+  - [1, "#f6e27f"]
