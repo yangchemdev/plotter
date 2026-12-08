@@ -1,9 +1,7 @@
 kind: continuous
-mode: oklab
-# stop positions follow OKLab lightness (0.31 -> 0.49 -> 0.59 -> 0.73),
-# so brightness rises at a constant rate along the map
+mode: hsv_short          # hue takes the short way round the wheel
 stops:
   - [0, "#000099"]      # navy
-  - [0.43, "#2A4FD6"]   # blue
-  - [0.67, "#B04EC0"]   # purple
+  - [0.25, "#2A4FD6"]   # blue
+  - [0.5, "#B04EC0"]    # purple
   - [1, "#FF8000"]      # orange
