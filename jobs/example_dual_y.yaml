@@ -1,0 +1,26 @@
+plot: dual_y
+template: default
+reader: fit_params
+labels: [Incident power, τ]
+units: [mW, ps]
+
+data:
+  - file: examples/params/*.csv
+    x_file: examples/params/power.txt
+    read: {columns: {y: "tau_eq1 value", yerr: "tau_eq1 std"}}
+    label: τ$_1$
+    style: {color: C0}
+  - file: examples/params/*.csv
+    x_file: examples/params/power.txt
+    read: {columns: {y: "I1 value", yerr: "I1 std"}}
+    labels: [Incident power, Amplitude]
+    units: [mW, ""]
+    axis: right
+    label: I$_1$
+    style: {color: C3, marker: s}
+
+axes:
+  legend: {loc: upper left}
+
+output:
+  name: example_dual_y

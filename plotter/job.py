@@ -30,7 +30,7 @@ def _per_trace(value, n):
 def load_data(job):
     """Read every data entry. An entry whose reader returns several traces
     (e.g. columns y: [1, 2]) takes `label` / `style` as lists, one per trace."""
-    out, styles = [], []
+    out, styles, sides = [], [], []
     for e in job["data"]:
         extra = {"x_file": e["x_file"]} if "x_file" in e else {}
         ds = read(e["file"], e.get("reader", job.get("reader")), **e.get("read", {}), **extra)
@@ -41,24 +41,60 @@ def load_data(job):
         labels = _per_trace(e.get("label"), len(ds))
         out += [d.copy(name=lab) if lab is not None else d for d, lab in zip(ds, labels)]
         styles += _per_trace(e.get("style", {}), len(ds))
-    return out, styles
+        sides += _per_trace(e.get("axis", "left"), len(ds))
+    return out, styles, sides
 
 
 def build_figure(job, fmt):
     """Return (fig, ax). Call inside style_context(job, fmt); fmt = resolve_format(job)."""
-    data, styles = load_data(job)
+    data, styles, sides = load_data(job)
+    plotter = PLOTTERS[job["plot"]]
+    kw = dict(job.get("plot_kw", {}))
+    if plotter.twin:
+        kw["sides"] = sides
+    elif "right" in sides:
+        raise ValueError(f"plotter {job['plot']!r} has no right axis; use dual_y")
     fig, ax = make_fig(fmt["figure"])
-    PLOTTERS[job["plot"]](ax, data, styles=styles, **job.get("plot_kw", {}))
+    axs = plotter.plot(ax, data, styles=styles, **kw)
+
     axes = fmt["axes"]
     for k in AXES_SETTERS:
         if axes.get(k) is not None:
             getattr(ax, f"set_{k}")(axes[k])
-    apply_spines(ax, fmt["spines"])
-    apply_ticks(ax, fmt["ticks"])               # after scales, which reset locators
+    if len(axs) == 1:
+        apply_spines(ax, fmt["spines"])
+        apply_ticks(ax, fmt["ticks"])           # after scales, which reset locators
+    else:
+        _format_twin(axs, fmt)
+
     leg = axes.get("legend", True)
-    if leg and any(d.name for d in data):
-        ax.legend(**(leg if isinstance(leg, dict) else {}))
+    handles = [h for a in axs for h in a.get_legend_handles_labels()[0]]
+    if leg and handles:                          # one legend for all axes, on top
+        axs[-1].legend(handles=handles, **(leg if isinstance(leg, dict) else {}))
     return fig, ax
+
+
+def _format_twin(axs, fmt):
+    """Spines/ticks/labels for [left_ax, right_ax] sharing x."""
+    ax, ax2 = axs
+    right = fmt["axes_right"]
+    for k in ("yscale", "ylim", "ylabel"):
+        if right.get(k) is not None:
+            getattr(ax2, f"set_{k}")(right[k])
+    sp, t = fmt["spines"], fmt["ticks"]
+    no_right = lambda l: [s for s in l if s != "right"]
+    apply_spines(ax, {**sp, "sides": no_right(sp["sides"])})
+    apply_spines(ax2, {**sp, "sides": ["right"]})
+    apply_ticks(ax, {**t, "sides": no_right(t["sides"]), "label_sides": no_right(t["label_sides"])})
+    apply_ticks(ax2, {**t, "sides": ["right"], "label_sides": ["right"]})
+    if fmt["axes"].get("color_axes", True):
+        for a, side in ((ax, "left"), (ax2, "right")):
+            colors = set(getattr(a, "_trace_colors", []))
+            if len(colors) == 1:                 # only when the side is unambiguous
+                c = colors.pop()
+                a.spines[side].set_color(c)
+                a.tick_params(axis="y", which="both", colors=c)
+                a.yaxis.label.set_color(c)
 
 
 def save_figure(fig, job, fmt, job_path=None):

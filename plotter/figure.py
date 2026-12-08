@@ -12,7 +12,7 @@ from matplotlib.ticker import AutoMinorLocator, NullLocator
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 MM = 1 / 25.4
-FORMAT_SECTIONS = ("figure", "spines", "ticks", "axes", "output", "rc")
+FORMAT_SECTIONS = ("figure", "spines", "ticks", "axes", "axes_right", "output", "rc")
 
 DEFAULTS = {
     "figure": {"width_mm": 85, "height_mm": 65, "axes_mm": None, "axes_offset_mm": None},
@@ -22,7 +22,8 @@ DEFAULTS = {
               "label_sides": ["left", "bottom"], "minor": 1,
               "major_length": 3, "major_width": 0.6,
               "minor_length": 1.5, "minor_width": 0.4},
-    "axes": {"legend": True},
+    "axes": {"legend": True, "color_axes": True},
+    "axes_right": {},
     "output": {"dir": "output", "formats": ["svg", "png"], "dpi": 600, "sidecar": False},
     "rc": {},
 }

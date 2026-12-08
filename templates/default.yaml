@@ -27,7 +27,10 @@ ticks:
 
 axes:
   legend: true             # true | false | dict of ax.legend kwargs
+  color_axes: true         # dual_y: color each y axis like its traces
   # xscale, yscale, xlim, ylim, xlabel, ylabel can also be set here
+
+axes_right: {}             # dual_y right axis: yscale, ylim, ylabel
 
 output:
   dir: output
