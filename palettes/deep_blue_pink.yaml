@@ -1,2 +1,9 @@
-kind: discrete
-colors: ["#0C2D74", "#375FB6", "#4D79D7", "#698AE8", "#8B94E8", "#D1A8E8"]
+kind: continuous
+mode: oklab
+stops:                   # 6 colors, evenly spaced
+  - [0, "#0C2D74"]
+  - [0.2, "#375FB6"]
+  - [0.4, "#4D79D7"]
+  - [0.6, "#698AE8"]
+  - [0.8, "#8B94E8"]
+  - [1, "#D1A8E8"]
