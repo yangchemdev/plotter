@@ -1,0 +1,6 @@
+kind: continuous
+mode: rgb
+stops:
+- [0.0, '#000000']
+- [0.5, '#ff8000']
+- [1.0, '#ffffff']

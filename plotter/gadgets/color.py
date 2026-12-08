@@ -13,7 +13,6 @@ at any resolution (colormaps, or N colors for an ordered series).
 Colors may be given as hex ("#1f77b4"), 0-1 RGB, 0-255 RGB, or matplotlib names.
 
 Command line:  python -m plotter.gadgets.color <name> [...]   -> swatch PNG + lightness check
-               python -m plotter.gadgets.color import <file.pal> [...]  -> palettes/<stem>.yaml
 """
 import sys
 import warnings
@@ -218,47 +217,11 @@ def change_brightness(palette, amount, space="oklab"):
     return ContinuousPalette([[p, c] for (p, _), c in zip(palette.stops, new)], palette.mode, tag)
 
 
-def read_pal(path):
-    """Read a Microsoft RIFF palette (.pal, as written by OriginLab) -> (n, 3) RGB 0-1.
-
-    Layout: 'RIFF' size 'PAL ' 'data' size, then a LOGPALETTE: version (u16),
-    count (u16), and count x (R, G, B, flags) bytes.  Flags are ignored.
-    """
-    import struct
-    b = Path(path).read_bytes()
-    if b[:4] != b"RIFF" or b[8:12] != b"PAL " or b[12:16] != b"data":
-        raise ValueError(f"{path} is not a RIFF PAL file")
-    n = struct.unpack("<H", b[22:24])[0]
-    raw = np.frombuffer(b[24:24 + 4 * n], dtype=np.uint8).reshape(n, 4)
-    return raw[:, :3] / 255
-
-
-def import_pal(path, name=None, kind=None, save_it=True):
-    """Convert an Origin .pal into a palette (and save palettes/<name>.yaml).
-
-    kind: 'discrete' or 'continuous'; default: continuous when the file holds
-    more than 32 colors (Origin colormaps are 256), else discrete (color lists).
-    Continuous palettes keep every entry as an evenly spaced stop (mode rgb),
-    which reproduces the Origin map exactly.
-    """
-    rgb = read_pal(path)
-    name = name or Path(path).stem
-    kind = kind or ("continuous" if len(rgb) > 32 else "discrete")
-    if kind == "discrete":
-        pal = DiscretePalette(rgb, name)
-    else:
-        pal = ContinuousPalette([[p, c] for p, c in zip(np.linspace(0, 1, len(rgb)), rgb)],
-                                "rgb", name)
-    if save_it:
-        save(pal, name)
-    return pal
-
-
 def save(palette, name=None):
     name = name or palette.name
     PALETTES_DIR.mkdir(exist_ok=True)
     p = PALETTES_DIR / f"{name}.yaml"
-    p.write_text(yaml.safe_dump(palette.to_dict(), sort_keys=False), encoding="utf-8")
+    p.write_text(yaml.safe_dump(palette.to_dict(), sort_keys=False, default_flow_style=None), encoding="utf-8")
     return p
 
 
@@ -355,11 +318,6 @@ def swatch(palette, path=None, n=None):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["import"]:
-        for f in sys.argv[2:]:
-            pal = import_pal(f)
-            print(f"imported {f} -> palettes/{pal.name}.yaml ({pal.kind})")
-        sys.exit()
     for name in sys.argv[1:]:
         pal = load(name)
         check_lightness(pal)
