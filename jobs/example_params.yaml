@@ -1,0 +1,23 @@
+plot: xy
+template: default
+reader: fit_params
+labels: [Incident power, τ]
+units: [mW, ps]              # check the power unit
+
+data:
+  - file: examples/params/*.csv            # glob, natural order: 3, 4, 5, 6, 7
+    x_file: examples/params/power.txt      # one power per file, same order
+    read: {columns: {y: ["tau_eq1 value", "tau_eq2 value"],
+                     yerr: ["tau_eq1 std", "tau_eq2 std"]}}
+    label: [τ$_1$, τ$_2$]
+    style: [{marker: o, color: C0}, {marker: s, color: C1}]
+
+axes:
+  yscale: log
+  legend: {loc: best}
+
+output:
+  dir: output
+  name: example_params
+  formats: [svg, png]
+  dpi: 600

@@ -1,0 +1,7 @@
+# One file per condition, each holding a header line plus one row of fit
+# parameters ("<name> value", "<name> std" columns). Files are stacked in
+# order (one row each); x comes from the job entry's x_file.
+type: Data_1D
+delimiter: ","
+names: true                 # columns can be referred to by header name
+columns: {y: "tau_eq1 value", yerr: "tau_eq1 std"}

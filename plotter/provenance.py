@@ -12,7 +12,12 @@ import yaml
 
 
 def make_record(job, job_path=None):
-    sources = [str(Path(e["file"]).resolve()) for e in job.get("data", [])]
+    from .reader import expand_paths
+    sources = []
+    for e in job.get("data", []):
+        sources += [str(Path(p).resolve()) for p in expand_paths(e["file"])]
+        if "x_file" in e:
+            sources.append(str(Path(e["x_file"]).resolve()))
     rec = {"created": datetime.datetime.now().isoformat(timespec="seconds"),
            "job_file": str(Path(job_path).resolve()) if job_path else None,
            "sources": sources,

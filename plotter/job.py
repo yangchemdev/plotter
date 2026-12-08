@@ -33,7 +33,8 @@ def load_data(job):
     (e.g. columns y: [1, 2]) takes `label` / `style` as lists, one per trace."""
     out, styles = [], []
     for e in job["data"]:
-        ds = read(e["file"], e.get("reader", job.get("reader")), **e.get("read", {}))
+        extra = {"x_file": e["x_file"]} if "x_file" in e else {}
+        ds = read(e["file"], e.get("reader", job.get("reader")), **e.get("read", {}), **extra)
         ds = ds if isinstance(ds, list) else [ds]
         meta = {k: e.get(k, job.get(k)) for k in ("labels", "units")}
         ds = [d.copy(**{k: v for k, v in meta.items() if v is not None}) for d in ds]
