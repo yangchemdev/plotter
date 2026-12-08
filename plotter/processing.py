@@ -16,25 +16,36 @@ def _with_vals(d, v, e):
 
 
 def normalize(d, mode="max", value=None):
-    """Divide values (and errors) by a reference.
+    """Normalize values (errors are scaled by the same factor).
 
-    mode: 'max'    -> max(values)
-          'min'    -> min(values)   (use for negative-going signals, e.g. bleach)
-          'absmax' -> max(|values|), sign preserved
-          'value'  -> the number given in `value`
+    mode: 'max'    -> divide by max(values)
+          'min'    -> divide by |min(values)|, so the minimum maps to -1
+                      (use for negative-going signals, e.g. bleach)
+          'absmax' -> divide by max(|values|), sign preserved
+          'value'  -> divide by the number given in `value`
+          'minmax' -> (v - min) / (max - min), maps onto [0, 1]
     """
+    return _apply(d, *_reference(_vals(d)[0], mode, value))
+
+
+def _apply(d, offset, scale):
     v, e = _vals(d)
-    ref = _reference(v, mode, value)
-    return _with_vals(d, v / ref, None if e is None else e / abs(ref))
+    return _with_vals(d, (v - offset) / scale, None if e is None else e / abs(scale))
 
 
 def _reference(v, mode="max", value=None):
-    ref = {"max": np.nanmax, "min": np.nanmin,
-           "absmax": lambda a: np.nanmax(np.abs(a)),
-           "value": lambda a: value}[mode](v)
-    if ref == 0 or ref is None:
-        raise ValueError(f"normalize: reference for mode={mode!r} is {ref}")
-    return abs(ref) if mode == "min" else ref    # 'min' -> min maps to -1
+    """Return (offset, scale) so that normalized = (v - offset) / scale."""
+    if mode == "minmax":
+        lo, hi = np.nanmin(v), np.nanmax(v)
+        offset, scale = lo, hi - lo
+    else:
+        offset = 0.0
+        scale = {"max": np.nanmax, "min": lambda a: abs(np.nanmin(a)),
+                 "absmax": lambda a: np.nanmax(np.abs(a)),
+                 "value": lambda a: value}[mode](v)
+    if scale is None or scale == 0:
+        raise ValueError(f"normalize: reference for mode={mode!r} is {scale}")
+    return offset, scale
 
 
 def smooth(d, window=5):
@@ -88,7 +99,7 @@ def apply_steps_group(ds, steps):
     """Apply steps to a group of traces read from one file (e.g. data + fit).
 
     `steps` is either one list applied to every trace, or a list of lists
-    (one per trace).  normalize accepts `ref: i`: every trace is divided by the
+    (one per trace).  normalize accepts `ref: i`: every trace is normalized with the
     reference computed from trace i, so data and fit keep the same scale.
     """
     if steps and isinstance(steps[0], list):
@@ -97,8 +108,8 @@ def apply_steps_group(ds, steps):
         name, kw = _parse_step(step)
         if name == "normalize" and "ref" in kw:
             r = ds[kw.pop("ref")]
-            ref = _reference(_vals(r)[0], kw.get("mode", "max"), kw.get("value"))
-            ds = [normalize(d, mode="value", value=ref) for d in ds]
+            offset, scale = _reference(_vals(r)[0], kw.get("mode", "max"), kw.get("value"))
+            ds = [_apply(d, offset, scale) for d in ds]
         else:
             ds = [FUNCS[name](d, **kw) for d in ds]
     return ds
