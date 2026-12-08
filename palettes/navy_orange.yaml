@@ -1,7 +1,5 @@
 kind: continuous
-mode: hsv_short          # hue takes the short way round the wheel
+mode: hsv_short          # navy -> purple -> magenta -> red -> orange (short way round)
 stops:
   - [0, "#000099"]      # navy
-  - [0.25, "#2A4FD6"]   # blue
-  - [0.5, "#B04EC0"]    # purple
   - [1, "#FF8000"]      # orange
