@@ -1,0 +1,10 @@
+kind: continuous
+mode: rgb
+# Diverging map for transient absorption: white = zero signal (keep the color
+# scale symmetric about 0).  The short dark ends (0-0.1, 0.9-1) hold overflow.
+stops:
+  - [0, "#000080"]      # navy (negative overflow)
+  - [0.1, "#0000FF"]    # blue
+  - [0.5, "#FFFFFF"]    # white
+  - [0.9, "#FF0000"]    # red
+  - [1, "#7F1414"]      # brick red (positive overflow)
