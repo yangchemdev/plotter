@@ -1,0 +1,29 @@
+plot: xy
+template: default
+reader: csv_xy                 # default reader for all entries
+
+data:
+  - file: examples/xy/05-MMBA-ex2-3_3um-v1_260216_heating.csv
+    label: 3 µm
+    style: {ls: none, marker: o, mfc: none, color: C0}
+  - file: examples/xy/05-MMBA-ex2-3_3um-v1_260216_heating.csv
+    read: {columns: {x: 0, y: 2}}       # fit column
+    style: {color: C0}
+  - file: examples/xy/08-MMBA-ex2-3_5um-v1_260205_heating.csv
+    label: 5 µm
+    style: {ls: none, marker: s, mfc: none, color: C1}
+  - file: examples/xy/08-MMBA-ex2-3_5um-v1_260205_heating.csv
+    read: {columns: {x: 0, y: 2}}
+    style: {color: C1}
+
+axes:
+  xscale: log
+  # ylabel: override the reader label here
+  legend: {loc: lower left}
+
+output:
+  dir: output
+  name: example_xy
+  formats: [svg, png]
+  dpi: 600
+  sidecar: true                # also write output/example_xy.yaml

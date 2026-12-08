@@ -1,0 +1,10 @@
+# Dependencies for the 'ana' env (C:\Users\YangH\.conda\envs\ana).
+# Add to the existing env with:  conda env update -n ana -f environment.yml
+name: ana
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - numpy
+  - matplotlib
+  - pyyaml

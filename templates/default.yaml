@@ -1,0 +1,3 @@
+# Settings rcParams can't hold.
+width_mm: 85     # single column (~3.35 in)
+height_mm: 65

@@ -1,0 +1,30 @@
+"""Record how a figure was made: job YAML + source files + date.
+
+Embedded in every SVG/PNG as the 'Description' metadata field; optionally also
+written as a sidecar <name>.yaml.  `extract(path)` pulls it back out.
+"""
+import datetime
+import re
+from html import unescape
+from pathlib import Path
+
+import yaml
+
+
+def make_record(job, job_path=None):
+    sources = [str(Path(e["file"]).resolve()) for e in job.get("data", [])]
+    rec = {"created": datetime.datetime.now().isoformat(timespec="seconds"),
+           "job_file": str(Path(job_path).resolve()) if job_path else None,
+           "sources": sources,
+           "job": job}
+    return yaml.safe_dump(rec, sort_keys=False, allow_unicode=True)
+
+
+def extract(path):
+    """Return the provenance YAML text stored in a saved .svg or .png."""
+    path = Path(path)
+    if path.suffix.lower() == ".png":
+        from PIL import Image
+        return Image.open(path).text.get("Description")
+    m = re.search(r"<dc:description>(.*?)</dc:description>", path.read_text(encoding="utf-8"), re.S)
+    return unescape(m.group(1)) if m else None
