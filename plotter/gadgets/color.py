@@ -23,7 +23,7 @@ import numpy as np
 import yaml
 
 PALETTES_DIR = Path(__file__).resolve().parents[2] / "palettes"
-MODES = ("rgb", "hsv_short", "hsv_long", "oklab")
+MODES = ("rgb", "hsv_short", "hsv_long", "oklab", "oklch_short", "oklch_long")
 
 
 # ---------------------------------------------------------------- conversions
@@ -99,6 +99,9 @@ def gradient(stops, n=256, mode="oklab"):
     hsv_short  hue takes the short way round the color wheel, S and V linear
     hsv_long   hue takes the long way round, S and V linear
     oklab      straight line in OKLab (perceptually even steps; default)
+    oklch_short / oklch_long
+               perceptual version of hsv_short / hsv_long: hue arcs round the
+               OKLab wheel while lightness and chroma change linearly
     """
     pos, rgb = check_stops(stops)
     t = np.linspace(0, 1, n)
@@ -106,13 +109,18 @@ def gradient(stops, n=256, mode="oklab"):
         space = rgb
     elif mode == "oklab":
         space = rgb_to_oklab(rgb)
-    elif mode in ("hsv_short", "hsv_long"):
-        space = rgb_to_hsv(rgb)
+    elif mode in ("hsv_short", "hsv_long", "oklch_short", "oklch_long"):
+        if mode.startswith("hsv"):
+            space = rgb_to_hsv(rgb)
+        else:                                 # OKLCh: (hue/2pi, chroma, L) to reuse the hue code
+            lab = rgb_to_oklab(rgb)
+            space = np.column_stack([np.arctan2(lab[:, 2], lab[:, 1]) / (2 * np.pi) % 1,
+                                     np.hypot(lab[:, 1], lab[:, 2]), lab[:, 0]])
         h = space[:, 0].copy()
         for i in range(1, len(h)):            # unwrap hue segment by segment
             d = h[i] - h[i - 1]
             d = (d + 0.5) % 1 - 0.5           # short way, in (-0.5, 0.5]
-            if mode == "hsv_long" and d != 0:
+            if mode.endswith("_long") and d != 0:
                 d -= np.sign(d)               # go the other way round
             h[i] = h[i - 1] + d
         space = np.column_stack([h, space[:, 1:]])
@@ -124,6 +132,10 @@ def gradient(stops, n=256, mode="oklab"):
     if mode.startswith("hsv"):
         out[:, 0] %= 1
         return hsv_to_rgb(out)
+    if mode.startswith("oklch"):
+        ang = out[:, 0] * 2 * np.pi
+        return np.clip(oklab_to_rgb(np.column_stack([out[:, 2], out[:, 1] * np.cos(ang),
+                                                     out[:, 1] * np.sin(ang)])), 0, 1)
     return out
 
 

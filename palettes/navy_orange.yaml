@@ -1,5 +1,5 @@
 kind: continuous
-mode: hsv_short          # navy -> purple -> magenta -> red -> orange (short way round)
+mode: oklch_short        # perceptual "small curve": navy -> violet -> magenta -> coral -> orange
 stops:
   - [0, "#000099"]      # navy
   - [1, "#FF8000"]      # orange
