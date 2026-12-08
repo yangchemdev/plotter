@@ -1,5 +1,5 @@
 kind: continuous
-mode: hsv_short          # short curve round the color wheel
+mode: oklch_short        # short curve round the perceptual color wheel
 stops:
   - [0, "#0C2D74"]
   - [0.5, "#5B82DF"]     # sky blue: midpoint of the original 6-color scheme
