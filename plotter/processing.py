@@ -24,13 +24,17 @@ def normalize(d, mode="max", value=None):
           'value'  -> the number given in `value`
     """
     v, e = _vals(d)
+    ref = _reference(v, mode, value)
+    return _with_vals(d, v / ref, None if e is None else e / abs(ref))
+
+
+def _reference(v, mode="max", value=None):
     ref = {"max": np.nanmax, "min": np.nanmin,
            "absmax": lambda a: np.nanmax(np.abs(a)),
            "value": lambda a: value}[mode](v)
     if ref == 0 or ref is None:
         raise ValueError(f"normalize: reference for mode={mode!r} is {ref}")
-    ref = abs(ref) if mode == "min" else ref    # 'min' -> min maps to -1
-    return _with_vals(d, v / ref, None if e is None else e / abs(ref))
+    return abs(ref) if mode == "min" else ref    # 'min' -> min maps to -1
 
 
 def smooth(d, window=5):
@@ -70,6 +74,31 @@ def apply_steps(d, steps):
     A bare string ("normalize") uses default arguments.
     """
     for step in steps or []:
-        name, kw = (step, {}) if isinstance(step, str) else next(iter(step.items()))
-        d = FUNCS[name](d, **(kw or {}))
+        name, kw = _parse_step(step)
+        d = FUNCS[name](d, **kw)
     return d
+
+
+def _parse_step(step):
+    name, kw = (step, {}) if isinstance(step, str) else next(iter(step.items()))
+    return name, dict(kw or {})
+
+
+def apply_steps_group(ds, steps):
+    """Apply steps to a group of traces read from one file (e.g. data + fit).
+
+    `steps` is either one list applied to every trace, or a list of lists
+    (one per trace).  normalize accepts `ref: i`: every trace is divided by the
+    reference computed from trace i, so data and fit keep the same scale.
+    """
+    if steps and isinstance(steps[0], list):
+        return [apply_steps(d, s) for d, s in zip(ds, steps)]
+    for step in steps or []:
+        name, kw = _parse_step(step)
+        if name == "normalize" and "ref" in kw:
+            r = ds[kw.pop("ref")]
+            ref = _reference(_vals(r)[0], kw.get("mode", "max"), kw.get("value"))
+            ds = [normalize(d, mode="value", value=ref) for d in ds]
+        else:
+            ds = [FUNCS[name](d, **kw) for d in ds]
+    return ds

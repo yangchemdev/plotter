@@ -10,7 +10,8 @@ Config keys (all optional except `type` and `columns`):
     comments:    "#" (default)
     skip_header: 0
     columns:     0-based column indices
-                   Data_1D:      {x, y, xerr, yerr}
+                   Data_1D:      {x, y, xerr, yerr}; y (and yerr) may be a
+                                 list -> returns a list of Data_1D sharing x
                    flat/gridded: {coords: [i, j, ...], values, errors, coords_err: [...]}
     parse:       "module:function" or "path/to/file.py:function" -- custom
                  parser called as function(path, config) -> Data; overrides all above.
@@ -65,6 +66,11 @@ def read(path, config, **overrides):
 
     kind = cfg.get("type", "Data_1D")
     if kind == "Data_1D":
+        if isinstance(cols["y"], list):
+            yerr = cols.get("yerr") or [None] * len(cols["y"])
+            return [D.Data_1D(x=col("x"), y=table[:, iy], xerr=col("xerr"),
+                              yerr=None if ie is None else table[:, ie], **common)
+                    for iy, ie in zip(cols["y"], yerr)]
         return D.Data_1D(x=col("x"), y=col("y"), xerr=col("xerr"), yerr=col("yerr"), **common)
 
     ce = cols.get("coords_err")

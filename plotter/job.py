@@ -12,7 +12,7 @@ import yaml
 from . import provenance
 from .figure import load_template, make_fig
 from .plotters import PLOTTERS
-from .processing import apply_steps
+from .processing import apply_steps_group
 from .reader import read
 
 AXES_SETTERS = ("xscale", "yscale", "xlim", "ylim", "xlabel", "ylabel")
@@ -23,17 +23,24 @@ def load_job(path):
         return yaml.safe_load(f)
 
 
+def _per_trace(value, n):
+    """A list gives one value per trace; anything else applies to all traces."""
+    return value if isinstance(value, list) else [value] * n
+
+
 def load_data(job):
+    """Read every data entry. An entry whose reader returns several traces
+    (e.g. columns y: [1, 2]) takes `label` / `style` as lists, one per trace."""
     out, styles = [], []
     for e in job["data"]:
-        d = read(e["file"], e.get("reader", job.get("reader")), **e.get("read", {}))
+        ds = read(e["file"], e.get("reader", job.get("reader")), **e.get("read", {}))
+        ds = ds if isinstance(ds, list) else [ds]
         meta = {k: e.get(k, job.get(k)) for k in ("labels", "units")}
-        d = d.copy(**{k: v for k, v in meta.items() if v is not None})
-        d = apply_steps(d, e.get("process"))
-        if "label" in e:
-            d = d.copy(name=e["label"])
-        out.append(d)
-        styles.append(e.get("style", {}))
+        ds = [d.copy(**{k: v for k, v in meta.items() if v is not None}) for d in ds]
+        ds = apply_steps_group(ds, e.get("process"))
+        labels = _per_trace(e.get("label"), len(ds))
+        out += [d.copy(name=lab) if lab is not None else d for d, lab in zip(ds, labels)]
+        styles += _per_trace(e.get("style", {}), len(ds))
     return out, styles
 
 
