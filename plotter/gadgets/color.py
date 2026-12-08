@@ -176,6 +176,35 @@ class ContinuousPalette:
         return {"kind": self.kind, "mode": self.mode, "stops": self.stops}
 
 
+def change_brightness(palette, amount, space="oklab"):
+    """Return a lighter (amount > 0) or darker (amount < 0) copy of a palette.
+
+    amount is a shift on a 0-1 brightness scale, e.g. +0.1 = 10 % lighter.
+    space: 'oklab' shifts perceived lightness L (hue kept, colors look equally
+           shifted); 'hsv' shifts HSB brightness V (simpler, less even:
+           yellows and blues change by visibly different amounts).
+    Results are clipped to the displayable range, so colors already at
+    black/white cannot move further.  Continuous palettes shift their stops.
+    """
+    def shift(rgb):
+        rgb = np.atleast_2d(rgb)
+        if space == "oklab":
+            lab = rgb_to_oklab(rgb)
+            lab[:, 0] = np.clip(lab[:, 0] + amount, 0, 1)
+            return np.clip(oklab_to_rgb(lab), 0, 1)
+        if space == "hsv":
+            hsv = rgb_to_hsv(rgb)
+            hsv[:, 2] = np.clip(hsv[:, 2] + amount, 0, 1)
+            return hsv_to_rgb(hsv)
+        raise ValueError("space must be 'oklab' or 'hsv'")
+
+    tag = f"{palette.name}_{'+' if amount >= 0 else ''}{amount:g}"
+    if palette.kind == "discrete":
+        return DiscretePalette(shift(palette.rgb), tag)
+    new = shift(np.array([to_rgb(c) for _, c in palette.stops]))
+    return ContinuousPalette([[p, c] for (p, _), c in zip(palette.stops, new)], palette.mode, tag)
+
+
 def save(palette, name=None):
     name = name or palette.name
     PALETTES_DIR.mkdir(exist_ok=True)
