@@ -185,7 +185,11 @@ def save(palette, name=None):
 
 
 def load(name):
-    """Palette by name (palettes/<name>.yaml) or path. A '_r' suffix reverses it."""
+    """Palette by name (palettes/<name>.yaml), path, or matplotlib colormap name
+    ('tab10', 'viridis', ...). Local palettes win over matplotlib names.
+    A '_r' suffix reverses it."""
+    if not Path(name).suffix and not (PALETTES_DIR / f"{name.removesuffix('_r')}.yaml").exists():
+        return _from_matplotlib(name)
     rev = name.endswith("_r") and not (PALETTES_DIR / f"{name}.yaml").exists()
     base = name[:-2] if rev else name
     p = Path(base) if Path(base).suffix else PALETTES_DIR / f"{base}.yaml"
@@ -196,13 +200,25 @@ def load(name):
     return pal.reversed() if rev else pal
 
 
+def _from_matplotlib(name):
+    """Wrap a matplotlib colormap: qualitative ones (ListedColormap with <= 20
+    colors, e.g. tab10, Set1) become discrete, the rest continuous."""
+    import matplotlib
+    if name not in matplotlib.colormaps:
+        raise FileNotFoundError(f"no palette {name!r} in {PALETTES_DIR} or matplotlib")
+    cm = matplotlib.colormaps[name]
+    if isinstance(cm, mcolors.ListedColormap) and cm.N <= 20:
+        return DiscretePalette(cm.colors, name)
+    t = np.linspace(0, 1, 256)          # dense stops reproduce the map exactly
+    return ContinuousPalette([[p, c] for p, c in zip(t, cm(t)[:, :3])], "rgb", name)
+
+
 def get_cmap(name):
-    """A stored palette as a matplotlib colormap; falls back to matplotlib's own names."""
-    try:
-        return load(name).cmap()
-    except FileNotFoundError:
-        import matplotlib
+    """A stored or matplotlib palette as a matplotlib colormap."""
+    import matplotlib
+    if name in matplotlib.colormaps and not (PALETTES_DIR / f"{name}.yaml").exists():
         return matplotlib.colormaps[name]
+    return load(name).cmap()
 
 
 def trace_colors(spec, n):
