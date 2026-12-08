@@ -12,7 +12,7 @@ at any resolution (colormaps, or N colors for an ordered series).
 
 Colors may be given as hex ("#1f77b4"), 0-1 RGB, 0-255 RGB, or matplotlib names.
 
-Command line:  python -m plotter.color <name> [...]   -> swatch PNG + lightness check
+Command line:  python -m plotter.gadgets.color <name> [...]   -> swatch PNG + lightness check
 """
 import sys
 import warnings
@@ -22,7 +22,7 @@ import matplotlib.colors as mcolors
 import numpy as np
 import yaml
 
-PALETTES_DIR = Path(__file__).resolve().parent.parent / "palettes"
+PALETTES_DIR = Path(__file__).resolve().parents[2] / "palettes"
 MODES = ("rgb", "hsv_short", "hsv_long", "oklab")
 
 

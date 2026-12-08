@@ -4,7 +4,7 @@ Currently implemented for Data_1D (acts on y) and gridded/flat data (acts on val
 """
 import numpy as np
 
-from .data import Data_1D
+from ..data import Data_1D
 
 
 def _vals(d):

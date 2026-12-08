@@ -11,7 +11,7 @@ import yaml
 from . import provenance
 from .figure import apply_spines, apply_ticks, make_fig, resolve_format, style_context
 from .plotters import PLOTTERS
-from .processing import apply_steps_group
+from .gadgets.processing import apply_steps_group
 from .reader import read
 
 AXES_SETTERS = ("xscale", "yscale", "xlim", "ylim", "xlabel", "ylabel")
@@ -42,7 +42,7 @@ def load_data(job):
         out += [d.copy(name=lab) if lab is not None else d for d, lab in zip(ds, labels)]
         st = _per_trace(e.get("style", {}), len(ds))
         if e.get("palette"):                     # color this entry's traces from a palette
-            from .color import trace_colors
+            from .gadgets.color import trace_colors
             st = [{"color": tuple(c), **(x or {})} for x, c in zip(st, trace_colors(e["palette"], len(ds)))]
         styles += st
         sides += _per_trace(e.get("axis", "left"), len(ds))
@@ -60,7 +60,7 @@ def build_figure(job, fmt):
         raise ValueError(f"plotter {job['plot']!r} has no right axis; use dual_y")
     pal = fmt["axes"].get("palette")
     if pal:                                      # traces without an explicit color
-        from .color import trace_colors
+        from .gadgets.color import trace_colors
         cols = trace_colors(pal, len(data))
         styles = [{"color": tuple(c), **(st or {})} for st, c in zip(styles, cols)]
     fig, ax = make_fig(fmt["figure"])
