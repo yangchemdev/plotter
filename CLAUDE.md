@@ -10,8 +10,13 @@ Plain matplotlib only (no seaborn). README.MD and TODO.txt are maintained by the
 - Work branch: `dev`.
 
 ## Architecture
-- Package `plotter/`. Entry points stay thin (I/O only): `main.py`. Planned: `preview.py`
+- Package `plotter/`. Entry points stay thin (I/O only): `main.py`, `batch.py`. Planned: `preview.py`
   (file watcher + importlib.reload + redraw in a Qt window).
+- **Batch** (`plotter/batch.py`): `python batch.py config.py [--no-run]`. template job (shared)
+  + batch config `.py` (defines `TEMPLATE`, `JOBS` = list of per-figure overrides) -> merged job
+  written to `<output.dir>/<output.name>.job.yaml` (always overwritten) -> plot. Merge: dicts per
+  key, lists of dicts (`data`) per position + append, else replace. The batch config is the one
+  deliberate non-YAML config (.py for loops/f-strings). Example: `jobs/batch/`.
 - **Readers** (`readers/*.yaml`): describe file structure only (delimiter, comments, skip_header,
   columns, type), optional `parse: module:func`. Labels, units and science belong in the job.
 - **Data classes** (`plotter/data.py`): base `Data` (labels/units/meta) -> `Data_1D`, `Data_nD`

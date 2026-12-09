@@ -1,0 +1,23 @@
+# Batch template: the parts shared by every figure of jobs/batch/example_batch.py.
+# Run:  python batch.py jobs/batch/example_batch.py   (reference: plotter/batch.py)
+#
+# An ordinary job, but incomplete: per-figure keys are left out and filled in by
+# each entry of the batch config's `JOBS`. Here: data[0].file, data[0].label and
+# output.name. Data entries pair up by position with the batch config's `data`.
+# Kept in jobs/batch/ so that `main.py jobs/*.yaml` does not try to run it.
+plot: xy
+template: default              # style template (templates/), not the batch template
+reader: csv_xy
+labels: [Time, ΔT/T]
+units: [ps, ""]
+
+data:
+  - read: {columns: {x: 0, y: [1, 2]}}       # + file, label from the batch config
+    style: [{ls: none, marker: o, mfc: none, color: C0}, {color: C0}]
+
+axes:
+  xscale: log
+  legend: {loc: upper right}
+
+output:
+  dir: output/batch            # shared; name comes from the batch config
