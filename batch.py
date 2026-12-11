@@ -11,11 +11,12 @@ import matplotlib
 matplotlib.use("Agg")
 
 from plotter.batch import run_batch
+from plotter.reader import expand_paths
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("configs", nargs="+")
+    ap.add_argument("configs", nargs="+", help="batch config(s); wildcards allowed")
     ap.add_argument("--no-run", action="store_true")
     a = ap.parse_args()
-    failed = sum(run_batch(c, do_run=not a.no_run) for c in a.configs)
+    failed = sum(run_batch(c, do_run=not a.no_run) for c in expand_paths(a.configs))
     sys.exit(1 if failed else 0)

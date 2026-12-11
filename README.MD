@@ -11,6 +11,34 @@ python main.py jobs/example_xy.yaml
 
 Figures are saved to `output/` as SVG and PNG.
 
+## Commands
+
+Run from the repo root with the `ana` env active. Wildcards work in PowerShell too.
+
+```
+# plot jobs (one figure each)
+python main.py jobs/example_xy.yaml
+python main.py jobs/example_xy.yaml jobs/example_dual_y.yaml
+python main.py jobs/*.yaml
+python main.py "F:\OneDrive - purdue.edu\Data\TA\job_heater.yaml"    # quote paths with spaces
+
+# batch: template + batch config -> one job file + figure per JOBS entry
+python batch.py jobs/batch/example_batch.py
+python batch.py jobs/batch/*.py                  # several batch configs
+python batch.py jobs/batch/example_batch.py --no-run    # only write the .job.yaml files
+python batch.py -h
+
+# re-plot one figure of a batch from its generated job
+python main.py output/batch/heating_3um.job.yaml
+
+# palette preview -> output/palettes/<name>.png (with lightness curve)
+python -m plotter.gadgets.color c_TA_bwr
+python -m plotter.gadgets.color c_TA_bwr d_lock viridis_r
+
+# read back the recipe stored in a figure
+python -c "from plotter.provenance import extract; print(extract('output/example_xy.svg'))"
+```
+
 ## How it works
 
 | Part | Folder | Role |
@@ -57,6 +85,121 @@ Optional keys for each `data` entry:
 | `axis` | `right` | `dual_y` only |
 
 `file` can be a path, a wildcard (`dir/*.csv`) or a list. A list in `label` / `style` gives one value per trace, and a single value applies to all traces.
+
+### Job examples
+
+Data and fit in one file, both scaled by the fit's minimum:
+
+```yaml
+data:
+  - file: 'F:\data\heating.csv'
+    read: {columns: {x: 0, y: [1, 2]}}       # 2 traces: data, fit
+    label: [3 µm, null]                       # fit gets no legend entry
+    style: [{ls: none, marker: o, mfc: none, color: C0}, {color: C0}]
+    process: [{normalize: {mode: min, ref: 1}}, {shift: {dy: 0.5}}]
+```
+
+One point per file (fit results), x from a separate file, columns by header name:
+
+```yaml
+reader: fit_params
+data:
+  - file: examples/params/*.csv               # natural order: 3, 4, 5, ...
+    x_file: examples/params/power.txt         # one x value per file
+    read: {columns: {y: "tau_eq1 value", yerr: "tau_eq1 std"}}
+```
+
+Two y axes (`plot: dual_y`):
+
+```yaml
+data:
+  - file: a.csv
+    label: τ$_1$
+  - file: b.csv
+    axis: right
+    labels: [Incident power, Amplitude]       # right-axis label
+    units: [mW, ""]
+axes_right: {yscale: log}
+```
+
+Overriding the template for one figure:
+
+```yaml
+figure: {width_mm: 170, height_mm: 80}        # double column
+ticks: {direction: in, sides: [left, bottom, right, top]}
+axes:
+  xscale: log
+  xlim: [0.5, 2000]
+  ylabel: Norm. ΔT/T                          # replaces labels/units text
+  legend: {loc: upper right, frameon: false}
+  palette: c_navy_orange
+output: {name: heating_v2, formats: [svg], sidecar: true}
+rc: {font.size: 8}
+```
+
+## Batch mode
+
+For many figures that differ only in a few keys (usually the data file and the
+output name). Two files make one batch:
+
+- **Batch template** (`.yaml`): an ordinary job with only the shared parts. The
+  per-figure keys are left out. Keep it out of `jobs/*.yaml` (e.g. in `jobs/batch/`).
+- **Batch config** (`.py`): defines `TEMPLATE` (path of the template, relative to
+  the config) and `JOBS` (a list with one dict per figure, holding only what
+  differs). Everything else in the file is free Python.
+
+```
+python batch.py jobs/batch/example_batch.py [--no-run]
+```
+
+Each `JOBS` entry is merged into the template, written as
+`<output.dir>/<output.name>.job.yaml` (overwritten every run) and plotted.
+`--no-run` only writes the job files.
+
+```yaml
+# heater_template.yaml
+plot: xy
+reader: csv_xy
+labels: [Time, ΔT/T]
+units: [ps, ""]
+data:
+  - read: {columns: {x: 0, y: [1, 2]}}       # file, label come from the batch config
+    style: [{ls: none, marker: o, mfc: none, color: C0}, {color: C0}]
+axes: {xscale: log}
+output: {dir: 'F:\figures\heater'}
+```
+
+```python
+# heater_batch.py
+TEMPLATE = "heater_template.yaml"
+
+runs = {                                       # name suffix: data file
+    "1mW": r"F:\data\heater_1mW.csv",
+    "2mW": r"F:\data\heater_2mW.csv",
+    "5mW": r"F:\data\heater_5mW.csv",
+}
+
+JOBS = [
+    {"output": {"name": f"heater_{k}"},
+     "data": [{"file": f, "label": [k, None]}]}
+    for k, f in runs.items()
+]
+
+JOBS[2]["axes"] = {"ylim": [-0.2, 0]}          # tweak one figure
+```
+
+Merge rules (entry into template):
+
+| Template value | Entry value | Result |
+|---|---|---|
+| dict | dict | merged per key (`output: {name}` keeps the template's `dir`) |
+| list of dicts (`data`) | list of dicts | merged per position; extra entries appended |
+| anything | anything else | entry replaces it (incl. plain lists like `xlim`, `style`) |
+
+To change one figure, edit its `JOBS` entry, not the generated `.job.yaml`. The
+generated file is a plain job, so `python main.py <it>` re-plots that figure alone.
+Use `r"..."` strings for Windows paths in the config. Reference: the docstring of
+`plotter/batch.py`.
 
 ## Reader file
 
