@@ -2,6 +2,8 @@
 
 A Python "master plotter": reads lab data repeatedly and makes publication-quality figures.
 Plain matplotlib only (no seaborn). README.MD and TODO.txt are maintained by the user; don't rewrite them unasked.
+User docs: README.MD (short, common keys) -> `manual/syntax.md` (every key, command, batch)
+and `manual/color.md` (colors/palettes). When adding or changing a key, update the manual.
 
 ## Environment
 - Main use: Windows, conda env `ana` (Python >= 3.10, numpy, matplotlib >= 3.6, pyyaml). See `environment.yml`.
@@ -34,6 +36,9 @@ Plain matplotlib only (no seaborn). README.MD and TODO.txt are maintained by the
   (`plotter/provenance.py`), with an optional sidecar YAML.
 - All configs are YAML (no JSON). `gadgets/processing.py` stays minimal: normalize, smooth, shift.
 - **Palettes** (`gadgets/color.py`, `palettes/`): `c_` = continuous, `d_` = discrete, incl. `c_TA_bwr`.
+  Format section `palettes: {discrete: tab10, continuous: c_navy_orange}` defines the aliases
+  `discrete` / `continuous` (+`_r`); `axes.palette` defaults to `discrete`. Single colors in
+  `style`: `<palette>:<index>` / `<palette>:<0..1>` (`color.pick`, resolved in build_figure).
   Origin .pal (RIFF) import: `python -m plotter.gadgets.color import "*.pal"`.
   Taste: oklch "short curve"; avoid hue paths through red.
 

@@ -3,18 +3,28 @@
 Relative paths in a job (data files, output dir) are relative to the current
 working directory.  Run from the repo root.
 """
+import difflib
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import yaml
 
 from . import provenance
-from .figure import apply_spines, apply_ticks, make_fig, resolve_format, style_context
+from .figure import (DEFAULTS, FORMAT_SECTIONS, apply_spines, apply_ticks, make_fig,
+                     resolve_format, style_context)
 from .plotters import PLOTTERS
 from .gadgets.processing import apply_steps_group
 from .reader import read
 
-AXES_SETTERS = ("xscale", "yscale", "xlim", "ylim", "xlabel", "ylabel")
+AXES_SETTERS = ("xscale", "yscale", "xlim", "ylim", "xlabel", "ylabel", "title")
+
+# Every key a job may use (format sections: DEFAULTS plus these extras; rc is free).
+TOP_KEYS = {"plot", "template", "reader", "labels", "units", "plot_kw", "data", *FORMAT_SECTIONS}
+ENTRY_KEYS = {"file", "reader", "read", "x_file", "label", "labels", "units", "style",
+              "process", "palette", "axis"}
+EXTRA_KEYS = {"axes": set(AXES_SETTERS), "axes_right": {"yscale", "ylim", "ylabel"},
+              "output": {"name"}}
 
 
 def load_job(path):
@@ -22,14 +32,41 @@ def load_job(path):
         return yaml.safe_load(f)
 
 
+def check_keys(job):
+    """Messages for keys the job has but nothing reads (they would be ignored)."""
+    known = {"": TOP_KEYS, "data[]": ENTRY_KEYS}
+    known |= {s: set(DEFAULTS[s]) | EXTRA_KEYS.get(s, set()) for s in FORMAT_SECTIONS if s != "rc"}
+    everywhere = [(f"{s}.{k}" if s else k) for s, ks in known.items() for k in ks]
+
+    def hint(key):
+        same = [p for p in everywhere if p.rsplit(".", 1)[-1] == key]
+        close = same or [p for p in everywhere
+                         if difflib.get_close_matches(key, [p.rsplit(".", 1)[-1]], cutoff=0.75)]
+        return f" (did you mean {' or '.join(close)}?)" if close else ""
+
+    msgs = []
+    def check(where, d):
+        if isinstance(d, dict):
+            msgs.extend(f"unknown key {where + '.' if where else ''}{k}{hint(k)}"
+                        for k in d if k not in known[where])
+    check("", job)
+    for s in known:
+        if s and s != "data[]":
+            check(s, job.get(s))
+    for e in job.get("data") or []:
+        check("data[]", e)
+    return msgs
+
+
 def _per_trace(value, n):
     """A list gives one value per trace; anything else applies to all traces."""
     return value if isinstance(value, list) else [value] * n
 
 
-def load_data(job):
+def load_data(job, palettes=None):
     """Read every data entry. An entry whose reader returns several traces
-    (e.g. columns y: [1, 2]) takes `label` / `style` as lists, one per trace."""
+    (e.g. columns y: [1, 2]) takes `label` / `style` as lists, one per trace.
+    `palettes`: the format's default palettes, for `palette: discrete / continuous`."""
     out, styles, sides = [], [], []
     for e in job["data"]:
         extra = {"x_file": e["x_file"]} if "x_file" in e else {}
@@ -43,7 +80,7 @@ def load_data(job):
         st = _per_trace(e.get("style", {}), len(ds))
         if e.get("palette"):                     # color this entry's traces from a palette
             from .gadgets.color import trace_colors
-            st = [{"color": tuple(c), **(x or {})} for x, c in zip(st, trace_colors(e["palette"], len(ds)))]
+            st = [{"color": tuple(c), **(x or {})} for x, c in zip(st, trace_colors(e["palette"], len(ds), palettes))]
         styles += st
         sides += _per_trace(e.get("axis", "left"), len(ds))
     return out, styles, sides
@@ -51,7 +88,7 @@ def load_data(job):
 
 def build_figure(job, fmt):
     """Return (fig, ax). Call inside style_context(job, fmt); fmt = resolve_format(job)."""
-    data, styles, sides = load_data(job)
+    data, styles, sides = load_data(job, fmt["palettes"])
     plotter = PLOTTERS[job["plot"]]
     kw = dict(job.get("plot_kw", {}))
     if plotter.twin:
@@ -61,8 +98,10 @@ def build_figure(job, fmt):
     pal = fmt["axes"].get("palette")
     if pal:                                      # traces without an explicit color
         from .gadgets.color import trace_colors
-        cols = trace_colors(pal, len(data))
+        cols = trace_colors(pal, len(data), fmt["palettes"])
         styles = [{"color": tuple(c), **(st or {})} for st, c in zip(styles, cols)]
+    from .gadgets.color import pick                # 'd_lock:3' -> color #3 of d_lock
+    styles = [{k: pick(v, fmt["palettes"]) for k, v in (st or {}).items()} for st in styles]
     fig, ax = make_fig(fmt["figure"])
     axs = plotter.plot(ax, data, styles=styles, **kw)
 
@@ -80,6 +119,9 @@ def build_figure(job, fmt):
     handles = [h for a in axs for h in a.get_legend_handles_labels()[0]]
     if leg and handles:                          # one legend for all axes, on top
         axs[-1].legend(handles=handles, **(leg if isinstance(leg, dict) else {}))
+    sup = fmt["figure"].get("suptitle")
+    if sup:                                      # figure-level title (axes.title is per axes)
+        fig.suptitle(**sup) if isinstance(sup, dict) else fig.suptitle(sup)
     return fig, ax
 
 
@@ -106,8 +148,12 @@ def _format_twin(axs, fmt):
                 a.yaxis.label.set_color(c)
 
 
+META_KEY = {"svg": "Description", "png": "Description", "pdf": "Subject"}  # formats that hold the record
+
+
 def save_figure(fig, job, fmt, job_path=None):
-    """Save SVG/PNG with embedded provenance; optional sidecar YAML. Returns paths."""
+    """Save each format (provenance embedded in SVG/PNG/PDF; other formats,
+    e.g. jpg/tif/eps, are saved without it); optional sidecar YAML. Returns paths."""
     out = fmt["output"]
     folder = Path(out["dir"])
     folder.mkdir(parents=True, exist_ok=True)
@@ -117,7 +163,10 @@ def save_figure(fig, job, fmt, job_path=None):
     for ext in out["formats"]:
         p = folder / f"{name}.{ext}"
         kw = {"bbox_inches": fig.bbox_inches} if getattr(fig, "_fixed_size", False) else {}
-        fig.savefig(p, dpi=out["dpi"], metadata={"Description": record}, **kw)
+        key = META_KEY.get(ext.lower())
+        if key:
+            kw["metadata"] = {key: record}
+        fig.savefig(p, dpi=out["dpi"], **kw)
         paths.append(p)
     if out["sidecar"]:
         p = folder / f"{name}.yaml"
@@ -128,6 +177,8 @@ def save_figure(fig, job, fmt, job_path=None):
 
 def run(job_path):
     job = load_job(job_path)
+    for msg in check_keys(job):
+        print(f"warning: {job_path}: {msg} -- ignored", file=sys.stderr)
     fmt = resolve_format(job)
     with style_context(job, fmt):
         fig, _ = build_figure(job, fmt)

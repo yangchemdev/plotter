@@ -8,6 +8,8 @@ figure:
   height_mm: 65
   axes_mm: null            # e.g. [60, 45]: fixed axes box, centered in the figure
   axes_offset_mm: null     # e.g. [15, 11]: left/bottom margin instead of centering
+  suptitle: null           # figure-level title: text, or fig.suptitle kwargs {t: ..., fontweight: bold}
+                           # (axes.title is the per-axes title)
 
 spines:                    # the axis lines
   sides: [left, bottom, right, top]   # drawn sides; [left, bottom] for an open frame
@@ -27,11 +29,16 @@ ticks:
 
 axes:
   legend: true             # true | false | dict of ax.legend kwargs
-  palette: null            # palettes/<name>.yaml for trace colors (explicit style colors win)
+  palette: discrete        # trace colors: discrete | continuous (the defaults below) or any
+                           # palette name; explicit style colors win; null = matplotlib cycle
   color_axes: true         # dual_y: color each y axis like its traces
-  # xscale, yscale, xlim, ylim, xlabel, ylabel can also be set here
+  # xscale, yscale, xlim, ylim, xlabel, ylabel, title can also be set here
 
 axes_right: {}             # dual_y right axis: yscale, ylim, ylabel
+
+palettes:                  # what `palette: discrete` / `continuous` (+ `_r`) mean
+  discrete: tab10          # = matplotlib's default color cycle (C0, C1, ...)
+  continuous: c_navy_orange
 
 output:
   dir: output
