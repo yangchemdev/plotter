@@ -28,6 +28,7 @@ so they work in PowerShell too.
 python main.py jobs/example_xy.yaml
 python main.py jobs/example_xy.yaml jobs/example_dual_y.yaml
 python main.py jobs/*.yaml
+python main.py -h                                        # help + available plotters, readers, templates, palettes
 python main.py "F:\OneDrive - purdue.edu\Data\TA\job_heater.yaml"    # quote paths with spaces
 
 # batch (see Batch mode)
@@ -374,7 +375,8 @@ Use `r"..."` strings for Windows paths in the config. Full reference: the docstr
 ## Provenance
 
 Each figure (`svg`, `png`, `pdf`) stores its recipe: the job, the resolved format,
-the source file paths and the date. Read it back with:
+the source file paths and the date. For a batch figure, `job_file` is the batch config.
+Read it back with:
 
 ```python
 from plotter.provenance import extract

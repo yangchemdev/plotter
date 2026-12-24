@@ -11,7 +11,6 @@ import numpy as np
 from matplotlib.colors import Normalize, TwoSlopeNorm
 
 from ..data import Data_2D
-from ..gadgets.color import get_cmap
 
 accepts = (Data_2D,)
 twin = False
@@ -79,6 +78,7 @@ def plot(ax, data_list, palette="c_TA_bwr", anchor=None, anchor_range="own", out
          limits=None, contour_lines=False, colorbar=True):
     """Set the axis scales before calling: cell edges depend on them."""
     from . import check_types
+    from ..gadgets.color import get_cmap       # here, so the color CLI starts cleanly
     check_types(data_list, accepts, "contour")
     if len(data_list) != 1:
         raise ValueError(f"contour plots exactly one dataset, got {len(data_list)}")

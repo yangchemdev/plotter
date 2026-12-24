@@ -21,6 +21,7 @@ Run from the repo root with the `ana` env active. Wildcards work in PowerShell t
 ```
 python main.py jobs/example_xy.yaml              # one job = one figure
 python main.py jobs/*.yaml                       # several jobs
+python main.py -h                                # help + available plotters, readers, palettes
 python batch.py jobs/batch/example_batch.py      # batch: one figure per JOBS entry
 python -m plotter.gadgets.color c_navy_orange    # palette preview -> output/palettes/
 ```
@@ -102,7 +103,8 @@ JOBS = [
 ]
 ```
 
-`python batch.py heater_batch.py` plots them all. In an entry, `data` is a list `[{...}]`, everything else a dict `{...}`.
+`python batch.py heater_batch.py` plots them all and saves only the figures. In an entry, `data`
+is a list `[{...}]`, everything else a dict `{...}`.
 Details: [syntax.md](manual/syntax.md#batch-mode).
 
 ## 2D maps

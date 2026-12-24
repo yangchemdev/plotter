@@ -6,6 +6,7 @@ How to color traces, pick single colors, and make palettes. For all other keys, 
 - [Quick guide](#quick-guide)
 - [Ways to give a color](#ways-to-give-a-color)
 - [Coloring many traces: `palette`](#coloring-many-traces-palette)
+- [2D maps](#2d-maps)
 - [Default palettes](#default-palettes)
 - [Palette names](#palette-names)
 - [Palette files](#palette-files)
@@ -22,6 +23,7 @@ How to color traces, pick single colors, and make palettes. For all other keys, 
 | data and its fit in the same color | `style: [{..., color: C0}, {color: C0}]` |
 | an exact color | `style: {color: '#3267ce'}` |
 | matplotlib's own color cycle | `axes: {palette: null}` |
+| the colors of a 2D map (`contour`) | `map2d: {palette: viridis}` |
 
 **Priority:** a `color` in `style` always wins over a `palette`, and an entry's `palette`
 wins over `axes.palette`.
@@ -69,6 +71,12 @@ data:
 - The palette counts **traces, not files**. With `y: [1, 2]` (data + fit), the data and
   its fit get two different colors. To pair them, set `color` in `style` instead
   (`C0`/`C0`, or `d_lock:2`/`d_lock:2`).
+
+## 2D maps
+
+`contour` takes its colors from `map2d.palette` (default `c_TA_bwr`), not from `axes.palette`.
+For differential data, `map2d: {anchor: 0}` puts 0 at the middle of the palette (white in
+`c_TA_bwr`). All color-range options: [syntax.md](syntax.md#map2d).
 
 ## Default palettes
 

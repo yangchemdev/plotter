@@ -7,9 +7,10 @@ and `manual/color.md` (colors/palettes). When adding or changing a key, update t
 
 ## Environment
 - Main use: Windows, conda env `ana` (Python >= 3.10, numpy, matplotlib >= 3.6, pyyaml). See `environment.yml`.
+  On the main PC the env is named `ana_250608`.
 - Run: `python main.py jobs/example_xy.yaml [more jobs...]` -> `output/` (git-ignored).
 - Headless check: `MPLBACKEND=Agg python main.py jobs/*.yaml`.
-- Work branch: `dev`.
+- Work branch: `main` (`dev` was merged and deleted).
 
 ## Architecture
 - Package `plotter/`. Entry points stay thin (I/O only): `main.py`, `batch.py`. Planned: `preview.py`
@@ -20,7 +21,8 @@ and `manual/color.md` (colors/palettes). When adding or changing a key, update t
   key, lists of dicts (`data`) per position + append, else replace. The batch config is the one
   deliberate non-YAML config (.py for loops/f-strings). Example: `jobs/batch/`.
 - **Readers** (`readers/*.yaml`): describe file structure only (delimiter, comments, skip_header,
-  columns, type), optional `parse: module:func`. Labels, units and science belong in the job.
+  columns, type), optional `parse: module:func`. `layout: matrix` (`mat2D_with_header`) = 2D block with
+  axes in the first row/column; `column_in_x: true` = each column is one x. Labels, units and science belong in the job.
 - **Data classes** (`plotter/data.py`): base `Data` (labels/units/meta) -> `Data_1D`, `Data_nD`
   -> `Data_2D`, `Data_flat_nD`. Errors on every axis. Axis order is fixed and checked in
   `__post_init__`. Converters: `to_grid`, `cut`.
@@ -39,12 +41,16 @@ and `manual/color.md` (colors/palettes). When adding or changing a key, update t
   Format section `palettes: {discrete: tab10, continuous: c_navy_orange}` defines the aliases
   `discrete` / `continuous` (+`_r`); `axes.palette` defaults to `discrete`. Single colors in
   `style`: `<palette>:<index>` / `<palette>:<0..1>` (`color.pick`, resolved in build_figure).
-  Origin .pal (RIFF) import: `python -m plotter.gadgets.color import "*.pal"`.
   Taste: oklch "short curve"; avoid hue paths through red.
 
+- **2D maps** (`plotters/contour.py`): `pcolormesh`, one cell per point, no interpolation (uneven axes).
+  Plotters with `is_map = True` get the `map2d` options instead of trace styles. `make_norm` = linear,
+  or two-slope around `anchor`; logic from hytools `norm_include_zero_pct`, without the dependency.
+- Extra files are opt-in: `main.py` and `batch.py` save only figures (`output.sidecar`, `--no-run` for YAML).
+
 ## Status / next
-- main.py verified on Windows; the color CLI is untested there.
-- TODO #3 edit mode: `output.bundle` -> `<name>.npz` of plotted traces + job; an edit job
+- main.py, batch.py and the color CLI verified on Windows.
+- TODO edit mode: `output.bundle` -> `<name>.npz` of plotted traces + job; an edit job
   references the bundle (plan in TODO.txt).
 - Ideas: preview.py, multi-panel.
 - Possible trims (package felt overcomplicated): Data_nD/flat_nD, `*_long` palette modes,
