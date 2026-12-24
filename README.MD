@@ -2,6 +2,9 @@
 
 A master plotter for repetitively plotting publication-level academic figures.
 
+**Manual:** [syntax.md](manual/syntax.md) (every key and command) ·
+[color.md](manual/color.md) (colors and palettes)
+
 ## Quick start
 
 ```
@@ -10,6 +13,19 @@ python main.py jobs/example_xy.yaml
 ```
 
 Figures are saved to `output/` as SVG and PNG.
+
+## Commands
+
+Run from the repo root with the `ana` env active. Wildcards work in PowerShell too.
+
+```
+python main.py jobs/example_xy.yaml              # one job = one figure
+python main.py jobs/*.yaml                       # several jobs
+python batch.py jobs/batch/example_batch.py      # batch: one figure per JOBS entry
+python -m plotter.gadgets.color c_navy_orange    # palette preview -> output/palettes/
+```
+
+More in [syntax.md](manual/syntax.md#commands).
 
 ## How it works
 
@@ -28,7 +44,7 @@ Later steps override earlier ones:
 
 ## Job file
 
-One job = one figure. A minimal job:
+One job = one figure:
 
 ```yaml
 plot: xy
@@ -38,105 +54,81 @@ units: [ps, ""]
 
 data:
   - file: examples/xy/sample.csv
-    label: 3 µm
+    read: {columns: {x: 0, y: [1, 2]}}         # 2 traces: data, fit
+    label: [3 µm, null]                         # null = no legend entry
+    style: [{marker: o, ls: none, color: C0}, {color: C0}]
+    process: [{normalize: {mode: min, ref: 1}}] # scale both by the fit's minimum
+
+axes:
+  xscale: log
+  legend: {loc: upper right}
 
 output: {name: my_figure}
 ```
 
-Optional keys for each `data` entry:
+Common keys:
 
 | Key | Example | Meaning |
 |---|---|---|
-| `read` | `{columns: {x: 0, y: [1, 2]}}` | override reader keys for this file |
-| `label` | `[data, fit]` | legend text, one per trace (`null` = none) |
-| `style` | `{marker: o, ls: none}` | any matplotlib line style |
-| `process` | `[{normalize: {mode: min}}]` | processing steps (below) |
-| `palette` | `c_navy_orange` | color this entry's traces from a palette |
-| `labels`, `units` | `[Delay, ΔR/R]` | override the job-level ones |
-| `x_file` | `power.txt` | take x from a one-column file |
-| `axis` | `right` | `dual_y` only |
+| `file` | `data/a.csv`, `data/*.csv` | data file(s) of an entry |
+| `read` | `{columns: {x: 0, y: [1, 2]}}` | override reader keys for this entry |
+| `label` | `3 µm`, `[data, fit]` | legend text, one per trace |
+| `style` | `{marker: o, ls: none, color: C0}` | matplotlib line style, one per trace |
+| `process` | `[{normalize: {mode: max}}]` | `normalize`, `smooth`, `shift` |
+| `axes` | `{xscale: log, xlim: [1, 1000], title: ...}` | scales, limits, labels, legend, palette |
+| `figure` | `{width_mm: 85, height_mm: 65}` | size, figure title |
+| `output` | `{name: fig, formats: [svg, png]}` | where and how to save |
+| `rc` | `{font.size: 8}` | any matplotlib setting |
 
-`file` can be a path, a wildcard (`dir/*.csv`) or a list. A list in `label` / `style` gives one value per trace, and a single value applies to all traces.
+Colors: `color: C0`, `color: d_lock:3` (one color of a palette), or `axes: {palette: d_lock}`
+for all traces. See [color.md](manual/color.md).
 
-## Reader file
+Every key: [syntax.md](manual/syntax.md). Unknown keys print a warning with a suggestion.
 
-```yaml
-type: Data_1D
-delimiter: ","          # null = any whitespace
-comments: "#"
-skip_header: 0
-names: false            # true: columns can be given by header name
-columns: {x: 0, y: 1}   # also xerr, yerr; y can be a list
+## Batch mode
+
+For many figures that differ only in a few keys (usually the data file and the name):
+
+- **Batch template** (`.yaml`): a job with only the shared parts.
+- **Batch config** (`.py`): `TEMPLATE` = the template's path, `JOBS` = one dict per figure
+  with only what differs. Everything else in the file is free Python.
+
+```python
+TEMPLATE = "heater_template.yaml"
+JOBS = [
+    {"output": {"name": f"heater_{k}"},
+     "data": [{"file": rf"F:\data\heater_{k}.csv", "label": [k, None]}]}
+    for k in ["1mW", "2mW", "5mW"]
+]
 ```
 
-For a 2D matrix with its axes in the first row and first column, use the `mat2D_with_header` reader. By default each column is one x; set `read: {column_in_x: false}` if each column is one y. `labels` and `units` are always `[x, y, value]` as plotted.
-
-## Template file
-
-`templates/<name>.mplstyle` holds fonts and other matplotlib settings. `templates/<name>.yaml` holds everything else. A job can repeat any of these sections to override single keys.
-
-| Section | Main keys |
-|---|---|
-| `figure` | `width_mm`, `height_mm`, `axes_mm`, `axes_offset_mm` |
-| `spines` | `sides`, `width`, `offset_pt`, `color` |
-| `ticks` | `direction`, `sides`, `label_sides`, `minor`, lengths/widths |
-| `axes` | `xscale`, `xlim`, `xlabel` (same for y), `legend`, `palette` |
-| `axes_right` | `yscale`, `ylim`, `ylabel` (`dual_y` only) |
-| `map2d` | `palette`, `anchor`, `anchor_range`, `outlier_pct`, `limits`, `contour_lines`, `colorbar` (`contour` only) |
-| `output` | `dir`, `name`, `formats`, `dpi`, `sidecar` |
-| `rc` | any matplotlib rcParam |
-
-See `templates/default.yaml` for every key with comments.
+`python batch.py heater_batch.py` writes one `<name>.job.yaml` per figure next to it and
+plots it. In an entry, `data` is a list `[{...}]`, everything else a dict `{...}`.
+Details: [syntax.md](manual/syntax.md#batch-mode).
 
 ## 2D maps
 
-`plot: contour` draws one matrix per figure, one colored cell per data point (uneven and log axes are fine). See `jobs/example_contour.yaml`.
+`plot: contour` draws one matrix per figure, one colored cell per data point (uneven and log axes are fine).
+The `mat2D_with_header` reader takes a matrix with its axes in the first row and first column. By default each
+column is one x; set `read: {column_in_x: false}` if each column is one y. See `jobs/example_contour.yaml`.
 
 ```yaml
 map2d:
   anchor: 0               # pin 0 to the palette's middle (white), e.g. for TA; default: plain linear
-  anchor_range: own       # own = each side uses its full color; symmetric = same reach both sides
   outlier_pct: 2          # ignore the lowest 2% and highest 2% when setting the color range
-  contour_lines: 6        # off by default; a list gives exact levels
 ```
 
-## Processing
-
-| Step | Options |
-|---|---|
-| `normalize` | `mode`: `max`, `min`, `absmax`, `minmax` (0 to 1), `value`; `ref: i` = use trace i for all traces |
-| `smooth` | `window` (moving average) |
-| `shift` | `dx`, `dy` |
-
-## Palettes
-
-```yaml
-# palettes/d_name.yaml
-kind: discrete
-colors: ["#C44E52", "#DD8452"]
-```
-
-```yaml
-# palettes/c_name.yaml
-kind: continuous
-mode: oklch_short       # rgb | hsv_short | hsv_long | oklab | oklch_short | oklch_long
-stops: [[0, "#000099"], [1, "#FF8000"]]
-```
-
-- Matplotlib names (`viridis`, `tab10`) work too, and `_r` reverses any palette.
-- `python -m plotter.gadgets.color <name>` saves a preview to `output/palettes/`.
-- For Python helpers, see `plotter/gadgets/color.py`.
+Details: [syntax.md](manual/syntax.md#map2d).
 
 ## Provenance
 
-Each figure stores the job that made it. Read it back with:
+Each figure stores the job that made it:
 
-```python
-from plotter.provenance import extract
-print(extract("output/my_figure.svg"))
+```
+python -c "from plotter.provenance import extract; print(extract('output/my_figure.svg'))"
 ```
 
 ## YAML tips
 
-- Quote text containing ` #`: `"Sample #3"`.
+- Quote text containing ` #`: `"Sample #3"`, and hex colors: `'#3267ce'`.
 - Use single quotes for backslashes: `'$\Delta T/T$'`, `'F:\data'`.

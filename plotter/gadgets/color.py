@@ -14,6 +14,7 @@ Colors may be given as hex ("#1f77b4"), 0-1 RGB, 0-255 RGB, or matplotlib names.
 
 Command line:  python -m plotter.gadgets.color <name> [...]   -> swatch PNG + lightness check
 """
+import re
 import sys
 import warnings
 from pathlib import Path
@@ -262,14 +263,47 @@ def get_cmap(name):
     return load(name).cmap()
 
 
-def trace_colors(spec, n):
+def resolve_name(name, defaults=None):
+    """'discrete' / 'continuous' (optionally + '_r') -> the default palette named
+    in `defaults` (a job's `palettes` section); any other name is returned as is."""
+    base = name.removesuffix("_r")
+    if defaults and base in defaults:
+        return defaults[base] + name[len(base):]
+    return name
+
+
+_PICK = re.compile(r"^([A-Za-z_][\w.-]*):(\d+(?:\.\d*)?|\.\d+)$")
+
+
+def pick(value, defaults=None):
+    """'<palette>:<i>' -> one color: discrete palettes take an index (0-based,
+    wraps around, like C0), continuous ones a position 0..1 (c_navy_orange:0.3).
+    'discrete:2' / 'continuous:0.5' use the default palettes. Anything else
+    (incl. matplotlib's 'tab:blue', 'xkcd:sky blue') is returned unchanged."""
+    m = _PICK.match(value) if isinstance(value, str) else None
+    if not m:
+        return value
+    pal = load(resolve_name(m[1], defaults))
+    if pal.kind == "discrete":
+        if "." in m[2]:
+            raise ValueError(f"{value!r}: discrete palette {pal.name!r} takes an integer index")
+        cols = pal.colors()
+        return tuple(cols[int(m[2]) % len(cols)])
+    t = float(m[2])
+    if not 0 <= t <= 1:
+        raise ValueError(f"{value!r}: position on a continuous palette must be 0..1")
+    return tuple(pal.colors(1001)[round(t * 1000)])
+
+
+def trace_colors(spec, n, defaults=None):
     """n colors for n traces.  spec: a palette name, or {name, range: [lo, hi]}.
     Discrete palettes cycle; continuous ones are sampled evenly over `range`
-    (default [0, 1]; e.g. [0.1, 0.85] to skip a too-pale end)."""
+    (default [0, 1]; e.g. [0.1, 0.85] to skip a too-pale end).
+    `defaults` maps 'discrete' / 'continuous' to palette names (see resolve_name)."""
     if isinstance(spec, dict):
-        pal, (lo, hi) = load(spec["name"]), spec.get("range", (0, 1))
+        pal, (lo, hi) = load(resolve_name(spec["name"], defaults)), spec.get("range", (0, 1))
     else:
-        pal, lo, hi = load(spec), 0, 1
+        pal, lo, hi = load(resolve_name(spec, defaults)), 0, 1
     if pal.kind == "discrete":
         return pal.colors(n)
     full = pal.colors(1001)
