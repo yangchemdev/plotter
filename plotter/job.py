@@ -203,8 +203,11 @@ def save_figure(fig, job, fmt, job_path=None):
     return paths
 
 
-def run(job_path):
-    job = load_job(job_path)
+def run(job_path, job=None):
+    """Plot one job file.  Batch mode passes the job dict itself; job_path is then
+    only where it came from (used in messages and the embedded recipe)."""
+    if job is None:
+        job = load_job(job_path)
     for msg in check_keys(job):
         print(f"warning: {job_path}: {msg} -- ignored", file=sys.stderr)
     fmt = resolve_format(job)

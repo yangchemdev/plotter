@@ -16,7 +16,7 @@ and `manual/color.md` (colors/palettes). When adding or changing a key, update t
   (file watcher + importlib.reload + redraw in a Qt window).
 - **Batch** (`plotter/batch.py`): `python batch.py config.py [--no-run]`. template job (shared)
   + batch config `.py` (defines `TEMPLATE`, `JOBS` = list of per-figure overrides) -> merged job
-  written to `<output.dir>/<output.name>.job.yaml` (always overwritten) -> plot. Merge: dicts per
+  plotted from memory (`--no-run`: written to `<output.dir>/<output.name>.job.yaml` instead). Merge: dicts per
   key, lists of dicts (`data`) per position + append, else replace. The batch config is the one
   deliberate non-YAML config (.py for loops/f-strings). Example: `jobs/batch/`.
 - **Readers** (`readers/*.yaml`): describe file structure only (delimiter, comments, skip_header,

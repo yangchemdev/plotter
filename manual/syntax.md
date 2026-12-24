@@ -33,10 +33,10 @@ python main.py "F:\OneDrive - purdue.edu\Data\TA\job_heater.yaml"    # quote pat
 # batch (see Batch mode)
 python batch.py jobs/batch/example_batch.py
 python batch.py jobs/batch/*.py                          # several batch configs
-python batch.py jobs/batch/example_batch.py --no-run     # only write the .job.yaml files
+python batch.py jobs/batch/example_batch.py --no-run     # write .job.yaml files instead of plotting
 python batch.py -h
 
-# re-plot one figure of a batch from its generated job
+# plot one figure of a batch from a job file written with --no-run
 python main.py output/batch/heating_3um.job.yaml
 
 # palette preview -> output/palettes/<name>.png
@@ -363,10 +363,10 @@ So in an entry, `data` is a list `[{...}]` and every format section is a dict `{
 anything else is reported as an error. A key cannot be removed; `None` replaces its value.
 
 Each merged job needs `output.name` and `output.dir` (from either side), no two may share
-them, and `JOBS` may not be empty. It is written as `<output.dir>/<output.name>.job.yaml`,
-**overwritten every run** (change the batch config, not this file), then plotted. The
-generated file is a plain job: `python main.py <it>` re-plots that figure alone. Entries
-that fail are reported, and the rest still run.
+them, and `JOBS` may not be empty. Only the figures are saved. Entries that
+fail are reported, and the rest still run. With `--no-run`, each merged job is written as
+`<output.dir>/<output.name>.job.yaml` (overwriting) instead of plotted: a plain job, so
+`python main.py <it>` plots that figure alone.
 
 Use `r"..."` strings for Windows paths in the config. Full reference: the docstring of
 `plotter/batch.py`.

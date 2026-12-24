@@ -1,0 +1,17 @@
+# Batch template: the parts shared by every figure of field_rerun.py.
+# data[0].file and output.name come from the batch config.
+plot: contour
+reader: mat2D_with_header
+labels: [Wavelength, Index, R]     # x, y, value; y is just the row number in the files
+units: [nm, "", ""]
+
+map2d:
+  limits: [0, 5]                   # same colors for every field; higher values saturate
+  outlier_pct: 1                 # instead of limits: each file gets its own range
+
+axes:  
+  xlim: [890, 960]
+
+output:
+  dir: 'G:\My Drive\Research_drive_purdue\Data\Optical Spectra\TAM\260722 CrSBr all data\260722 TAM data\260725 angle refl\field-rerun\processed'
+  formats: [png]

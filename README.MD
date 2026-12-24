@@ -102,8 +102,7 @@ JOBS = [
 ]
 ```
 
-`python batch.py heater_batch.py` writes one `<name>.job.yaml` per figure next to it and
-plots it. In an entry, `data` is a list `[{...}]`, everything else a dict `{...}`.
+`python batch.py heater_batch.py` plots them all. In an entry, `data` is a list `[{...}]`, everything else a dict `{...}`.
 Details: [syntax.md](manual/syntax.md#batch-mode).
 
 ## 2D maps
