@@ -33,6 +33,16 @@ axes:
 
 axes_right: {}             # dual_y right axis: yscale, ylim, ylabel
 
+map2d:                     # contour only
+  palette: c_TA_bwr        # palettes/<name>.yaml or a matplotlib name
+  anchor: null             # value pinned to the palette's middle, e.g. 0 for differential data;
+                           # null = plain linear scale
+  anchor_range: own        # own: each side scaled to its own end | symmetric: same reach both sides
+  outlier_pct: 0           # % of points ignored at EACH end when setting the color range
+  limits: null             # [min, max] color range; overrides outlier_pct and symmetric
+  contour_lines: false     # true | number of lines | list of levels
+  colorbar: true
+
 output:
   dir: output
   formats: [svg, png]

@@ -1,0 +1,12 @@
+# 2D matrix with its axes in the file: first row = one axis, first column = the
+# other, the rest = values. The corner cell is ignored (empty or text is fine).
+#   ,   777.4, 777.6, ...
+#   0,  0.695, 0.720, ...
+#   1,  0.798, 0.856, ...
+type: Data_2D
+layout: matrix
+delimiter: ","
+comments: null             # the header row may start with '#'; use skip_header for extra lines
+skip_header: 0
+column_in_x: true          # true: each column is one x (header row = x axis)
+                           # false: each column is one y (header row = y axis)

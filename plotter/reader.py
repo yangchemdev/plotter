@@ -3,7 +3,7 @@
 A reader config describes file structure only. Labels, units and other
 physical meaning belong in the job file.
 
-Config keys (all optional except `type` and `columns`):
+Config keys (all optional except `type` and, for tables, `columns`):
     type:        Data_1D | Data_flat_nD | Data_2D | Data_nD
                  (Data_2D / Data_nD are read as a flat table and gridded)
     delimiter:   "," (default), null = any whitespace
@@ -15,6 +15,11 @@ Config keys (all optional except `type` and `columns`):
                    Data_1D:      {x, y, xerr, yerr}; y (and yerr) may be a
                                  list -> returns a list of Data_1D sharing x
                    flat/gridded: {coords: [i, j, ...], values, errors, coords_err: [...]}
+    layout:      table (default) | matrix.  matrix = one 2D block with its axes in the
+                 first row and first column (corner cell ignored); gives Data_2D,
+                 `columns` is not used
+    column_in_x: matrix only. true (default): each column is one x, so the first
+                 row is the x axis; false: each column is one y
     x_file:      (usually set per job entry) a one-column text file supplying x,
                  one value per row of the stacked table (e.g. incident powers)
     parse:       "module:function" or "path/to/file.py:function" -- custom
@@ -63,6 +68,11 @@ def read(path, config, **overrides):
         return _load_func(cfg["parse"])(path, cfg)
 
     paths = expand_paths(path)
+    layout = cfg.get("layout", "table")
+    if layout == "matrix":
+        return _read_matrix(paths, cfg)
+    if layout != "table":
+        raise ValueError(f"unknown layout {layout!r}; use table or matrix")
     tables = [_load_table(p, cfg) for p in paths]
     names = tables[0][1]
     table = np.vstack([t for t, _ in tables])     # several files -> one row block each
@@ -96,6 +106,25 @@ def read(path, config, **overrides):
     if kind in ("Data_2D", "Data_nD"):
         return flat.to_grid()
     raise ValueError(f"unknown data type {kind!r}")
+
+
+def _read_matrix(paths, cfg):
+    """One matrix file with axes in its first row and column -> Data_2D."""
+    if len(paths) != 1:
+        raise ValueError(f"layout: matrix reads one file per entry, got {len(paths)}")
+    if cfg.get("type", "Data_2D") != "Data_2D":
+        raise ValueError(f"layout: matrix gives Data_2D, not {cfg['type']}")
+    if cfg.get("x_file"):
+        raise ValueError("layout: matrix takes both axes from the file; x_file is not supported")
+    table, _ = _load_table(paths[0], {**cfg, "names": False})
+    row, col, block = table[0, 1:], table[1:, 0], table[1:, 1:]
+    for name, a in (("first row", row), ("first column", col)):
+        if not np.all(np.isfinite(a)):
+            raise ValueError(f"{paths[0]}: {name} must be all numbers (it holds an axis)")
+    meta = {"source": str(paths[0])}
+    if cfg.get("column_in_x", True):              # Data_2D wants values[ix, iy]
+        return D.Data_2D(values=block.T, axes=[row, col], meta=meta)
+    return D.Data_2D(values=block, axes=[col, row], meta=meta)
 
 
 def _natural_key(p):

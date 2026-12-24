@@ -54,17 +54,30 @@ def build_figure(job, fmt):
     data, styles, sides = load_data(job)
     plotter = PLOTTERS[job["plot"]]
     kw = dict(job.get("plot_kw", {}))
+    is_map = getattr(plotter, "is_map", False)
+    if is_map:
+        for e in job["data"]:
+            bad = [k for k in ("style", "palette", "axis") if k in e]
+            if bad:
+                raise ValueError(f"plotter {job['plot']!r} does not use {bad} in a data entry; "
+                                 "set colors in the map2d section")
     if plotter.twin:
         kw["sides"] = sides
     elif "right" in sides:
         raise ValueError(f"plotter {job['plot']!r} has no right axis; use dual_y")
     pal = fmt["axes"].get("palette")
-    if pal:                                      # traces without an explicit color
+    if pal and not is_map:                                      # traces without an explicit color
         from .gadgets.color import trace_colors
         cols = trace_colors(pal, len(data))
         styles = [{"color": tuple(c), **(st or {})} for st, c in zip(styles, cols)]
     fig, ax = make_fig(fmt["figure"])
-    axs = plotter.plot(ax, data, styles=styles, **kw)
+    if is_map:
+        for k in ("xscale", "yscale"):           # cell edges depend on the scales
+            if fmt["axes"].get(k) is not None:
+                getattr(ax, f"set_{k}")(fmt["axes"][k])
+        axs = plotter.plot(ax, data, **{**fmt["map2d"], **kw})
+    else:
+        axs = plotter.plot(ax, data, styles=styles, **kw)
 
     axes = fmt["axes"]
     for k in AXES_SETTERS:
@@ -75,12 +88,24 @@ def build_figure(job, fmt):
         apply_ticks(ax, fmt["ticks"])           # after scales, which reset locators
     else:
         _format_twin(axs, fmt)
+    if getattr(ax, "_colorbar", None):
+        _format_colorbar(ax._colorbar, fmt)
 
     leg = axes.get("legend", True)
     handles = [h for a in axs for h in a.get_legend_handles_labels()[0]]
     if leg and handles:                          # one legend for all axes, on top
         axs[-1].legend(handles=handles, **(leg if isinstance(leg, dict) else {}))
     return fig, ax
+
+
+def _format_colorbar(cb, fmt):
+    """Match the colorbar's outline and ticks to the main axes."""
+    sp, t = fmt["spines"], fmt["ticks"]
+    cb.outline.set_linewidth(sp["width"])
+    cb.outline.set_edgecolor(sp["color"])
+    cb.ax.tick_params(which="major", direction=t["direction"],
+                      length=t["major_length"], width=t["major_width"])
+    cb.ax.minorticks_off()
 
 
 def _format_twin(axs, fmt):

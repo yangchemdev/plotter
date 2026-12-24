@@ -1,0 +1,16 @@
+plot: contour
+template: default
+reader: mat2D_with_header      # first row = x, first column = y
+labels: [Wavelength, Index, R] # x, y, value
+units: [nm, "", ""]            # y is just the row number in this file
+
+data:
+  - file: examples/2D contour with title/R_00-sample-20s-pol236-300mmBernard-300slit-grat2-900nmcent_0T.csv
+    # read: {column_in_x: false}   # if each column is one y instead
+
+map2d:
+  outlier_pct: 1               # this file has spikes up to ~12000; most values are < 6
+  # anchor: 0                  # differential data: pin 0 to white
+
+output:
+  name: example_contour

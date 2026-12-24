@@ -2,11 +2,12 @@
 
 The first returned axes is the main one; twin plotters (twin = True) also take
 `sides` (one "left"/"right" per trace) and return [left_ax, right_ax].
+Map plotters (is_map = True) take the `map2d` options instead of styles.
 Plotters only draw: all formatting is applied afterwards by job.build_figure.
 """
-from . import dual_y, xy
+from . import contour, dual_y, xy
 
-PLOTTERS = {"xy": xy, "dual_y": dual_y}
+PLOTTERS = {"xy": xy, "dual_y": dual_y, "contour": contour}
 
 
 def check_types(data_list, accepts, name):

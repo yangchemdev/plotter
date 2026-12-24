@@ -1,7 +1,7 @@
 """Templates and figure creation.
 
 Format settings resolve as   DEFAULTS -> templates/<name>.yaml -> job   (deep merge),
-sections: figure, ticks, axes, output, rc.  `rc` holds rcParams on top of
+sections: see FORMAT_SECTIONS.  `rc` holds rcParams on top of
 templates/<name>.mplstyle, so a job can override any rcParam too.
 """
 from pathlib import Path
@@ -12,7 +12,7 @@ from matplotlib.ticker import AutoMinorLocator, NullLocator
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 MM = 1 / 25.4
-FORMAT_SECTIONS = ("figure", "spines", "ticks", "axes", "axes_right", "output", "rc")
+FORMAT_SECTIONS = ("figure", "spines", "ticks", "axes", "axes_right", "map2d", "output", "rc")
 
 DEFAULTS = {
     "figure": {"width_mm": 85, "height_mm": 65, "axes_mm": None, "axes_offset_mm": None},
@@ -24,6 +24,8 @@ DEFAULTS = {
               "minor_length": 1.5, "minor_width": 0.4},
     "axes": {"legend": True, "color_axes": True, "palette": None},
     "axes_right": {},
+    "map2d": {"palette": "c_TA_bwr", "anchor": None, "anchor_range": "own", "outlier_pct": 0,
+              "limits": None, "contour_lines": False, "colorbar": True},
     "output": {"dir": "output", "formats": ["svg", "png"], "dpi": 600, "sidecar": False},
     "rc": {},
 }
